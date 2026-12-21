@@ -1,0 +1,11 @@
+{
+  "name": "Capture and replay",
+  "signature": "ffaee721ae0364d8c73e478b87fcf2466825da9b6e9e115477b80a8cc573df53",
+  "passed": true,
+  "seconds": 0.67,
+  "command": "python -m pytest -q digital/tests/test_m2.py",
+  "files": {
+    "results/full/M2.log": "5f993f316cdca99e1ea8dcbb3d049c5c8c6902a42d6fc4c43762f0f374b6af49",
+    "results/full/m2/example_manifest.json": "cf53508978d7cc65299a1d02f94563a7eec579be6f335e62a0d9465a79ec0c51"
+  }
+}

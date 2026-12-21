@@ -11,10 +11,10 @@ def signature(preset,seed):
         h.update(importlib.metadata.version(package).encode())
     for folder in ('dfsys','doa_app','digital','tests','firmware/lilygo_tx'):
         for p in sorted(Path(folder).rglob('*')):
-            if p.suffix in ('.py','.html','.cpp','.h','.json','.ini') and '.pio' not in p.parts:
+            if ".pio" not in p.parts and p.suffix in ('.py','.html','.cpp','.h','.json','.ini') and '.pio' not in p.parts:
                 h.update((str(p)+sha(p)).encode())
     for p in [Path(__file__),Path('df_config.json')]:
-        h.update(sha(p).encode())
+        if p.is_file(): h.update(sha(p).encode())
     return h.hexdigest()
 def main():
     os.chdir(ROOT)

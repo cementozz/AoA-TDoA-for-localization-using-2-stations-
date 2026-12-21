@@ -1,0 +1,86 @@
+{
+  "fs": 2000000.0,
+  "station": 1,
+  "format": "<c8",
+  "order": [
+    "A",
+    "B"
+  ],
+  "scale": 1,
+  "blocks": [
+    {
+      "file": "000000.iq",
+      "start": 4294967264,
+      "raw32": 4294967264,
+      "epoch": 0,
+      "trigger": "continuous",
+      "samples": 32,
+      "sha256": "3c7f9c38fd1a787a4ad7800dfb0b2f8af4992829eb013050cc680355f64b5095"
+    },
+    {
+      "file": "000001.iq",
+      "start": 4294967296,
+      "raw32": 0,
+      "epoch": 0,
+      "trigger": "continuous",
+      "samples": 32,
+      "sha256": "3c7f9c38fd1a787a4ad7800dfb0b2f8af4992829eb013050cc680355f64b5095"
+    },
+    {
+      "file": "000002.iq",
+      "start": 4294967328,
+      "raw32": 32,
+      "epoch": 0,
+      "trigger": "continuous",
+      "samples": 32,
+      "sha256": "3c7f9c38fd1a787a4ad7800dfb0b2f8af4992829eb013050cc680355f64b5095"
+    },
+    {
+      "file": "000003.iq",
+      "start": 1032256,
+      "raw32": 1032256,
+      "epoch": 1,
+      "trigger": "continuous",
+      "samples": 32,
+      "sha256": "3c7f9c38fd1a787a4ad7800dfb0b2f8af4992829eb013050cc680355f64b5095"
+    },
+    {
+      "file": "000004.iq",
+      "start": 96,
+      "raw32": 96,
+      "epoch": 2,
+      "trigger": "continuous",
+      "samples": 32,
+      "sha256": "3c7f9c38fd1a787a4ad7800dfb0b2f8af4992829eb013050cc680355f64b5095"
+    },
+    {
+      "file": "000005.iq",
+      "start": 160,
+      "raw32": 160,
+      "epoch": 3,
+      "trigger": "continuous",
+      "samples": 32,
+      "sha256": "3c7f9c38fd1a787a4ad7800dfb0b2f8af4992829eb013050cc680355f64b5095"
+    }
+  ],
+  "gaps": [
+    {
+      "expected": 4294967360,
+      "received": 1032256,
+      "epoch": 1
+    },
+    {
+      "expected": 1032288,
+      "received": 96,
+      "epoch": 2
+    },
+    {
+      "expected": 128,
+      "received": 160,
+      "epoch": 3
+    }
+  ],
+  "dropped": 0,
+  "complete": true,
+  "error": null
+}

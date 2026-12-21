@@ -1,0 +1,12 @@
+{
+  "name": "LoRa PHY",
+  "signature": "ffaee721ae0364d8c73e478b87fcf2466825da9b6e9e115477b80a8cc573df53",
+  "passed": true,
+  "seconds": 1.72,
+  "command": "python -m pytest -q digital/tests/test_m3.py",
+  "files": {
+    "results/full/M3.log": "5e7e3d2b3334ea8899156f238c3c7337f5ae90cd75b7af75ee73ec5d993065c6",
+    "results/full/m3/packet.txt": "5ada78e3808545c079fef93d80c2440fcf1c7a6122f1dcd555bee090ad7999b7",
+    "results/full/m3/css.json": "977db011bb661116566ae0d20e827bc64773be6039e7077f06535c7e0d88d002"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Baseline",
+  "signature": "ffaee721ae0364d8c73e478b87fcf2466825da9b6e9e115477b80a8cc573df53",
+  "passed": true,
+  "seconds": 11.1,
+  "command": "python -m pytest -q digital/tests/test_m0.py tests/test_dfsys.py",
+  "files": {
+    "results/full/M0.log": "9330af085a77d258ac78d551cfeb655e23ec0d1a72c96ef3d38e9ff43e0ba1b7",
+    "results/full/m0/profiles.json": "6f9287333ff452ec88cca89990b449174b05c980b431721183408422d331b1c3"
+  }
+}
