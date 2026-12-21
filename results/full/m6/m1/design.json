@@ -1,0 +1,19 @@
+{
+  "seed": 416,
+  "heldout": 10416,
+  "selected": [
+    5,
+    6
+  ],
+  "range_edges": [
+    5,
+    25,
+    50,
+    80
+  ],
+  "reference": "10 deg independent Gaussian phase, 20 ns Gaussian timing, 3 m grid, 96 m search radius",
+  "per_sector_per_band": 1,
+  "screen_per_sector": 1,
+  "ci": "Wilson nominal 95%, stratified draws",
+  "sweep_per_sector_per_band": 1
+}

@@ -1,0 +1,3 @@
+# Keep evidence byte-identical on Windows and Linux.
+/results/** -text
+*.csv -text whitespace=cr-at-eol

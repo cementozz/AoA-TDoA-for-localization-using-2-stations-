@@ -7,15 +7,36 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 def signature(preset,seed):
     h=hashlib.sha256(str((preset,seed,sys.version,platform.platform())).encode())
-    for package in ('numpy','scipy','lora-phy','matplotlib','pytest','playwright'):
+    for package in ('numpy','scipy','lora-phy','matplotlib','pytest','playwright','psutil'):
         h.update(importlib.metadata.version(package).encode())
-    for folder in ('dfsys','doa_app','digital','tests','firmware/lilygo_tx'):
+    for folder in ('dfsys','doa_app','digital','tests','native','firmware/lilygo_tx'):
         for p in sorted(Path(folder).rglob('*')):
-            if ".pio" not in p.parts and p.suffix in ('.py','.html','.cpp','.h','.json','.ini') and '.pio' not in p.parts:
+            if ".pio" not in p.parts and p.suffix in ('.py','.html','.cpp','.c','.sh','.h','.json','.ini') and '.pio' not in p.parts:
                 h.update((str(p)+sha(p)).encode())
     for p in [Path(__file__),Path('df_config.json')]:
         if p.is_file(): h.update(sha(p).encode())
     return h.hexdigest()
+def verified(receipt,sig):
+    try:
+        r=json.loads(receipt.read_text())
+        return (r['signature']==sig and r['passed'] is True and bool(r['files'])
+                and all(Path(p).is_file() and sha(Path(p))==v for p,v in r['files'].items()))
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return False
+
+def journal(out,seed):
+    lines=['# Digital run', '', f'Seed {seed}. Verification covers software behavior only.', '',
+           '| Stage | Result | Seconds | Evidence |','|---|---|---|---|']
+    for i,name in enumerate(STAGES):
+        receipt=out/f'M{i}.json'
+        if not receipt.exists():break
+        r=json.loads(receipt.read_text())
+        result='PASS' if r['passed'] else 'FAIL'
+        lines.append(f"| M{i} · {name} | {result} | {r['seconds']} | [Log](M{i}.log) · [Receipt](M{i}.json) |")
+    lines+=['','See [project history](../../PROGRESS.md) for changes, faults and field limitations.']
+    tmp=out/'RUN.tmp'
+    tmp.write_text('\n'.join(lines)+'\n',encoding='utf8')
+    tmp.replace(out/'RUN.md')
+
 def main():
     os.chdir(ROOT)
     ap=argparse.ArgumentParser(description=__doc__)
@@ -33,13 +54,13 @@ def main():
     for i,name in enumerate(STAGES[:a.until+1]):
         receipt=out/f'M{i}.json'
         if resume and receipt.exists():
-            r=json.loads(receipt.read_text())
-            if r.get('signature')==sig and r['passed'] and all(Path(p).is_file() and sha(Path(p))==v for p,v in r['files'].items()):
+            if verified(receipt,sig):
                 print(f'M{i} verified checkpoint',flush=True)
                 continue
         resume=False
         for j in range(i,7):
             (out/f'M{j}.json').unlink(missing_ok=True)
+        journal(out,a.seed)
         print(f'M{i} {name}',flush=True)
         log=out/f'M{i}.log'
         t=time.time()
@@ -55,6 +76,7 @@ def main():
         tmp=receipt.with_suffix('.tmp')
         tmp.write_text(json.dumps(rec,indent=2))
         tmp.replace(receipt)
+        journal(out,a.seed)
         print(log.read_text(encoding='utf8')[-1300:],flush=True)
         if not rec['passed']:
             sys.exit(f'Stopped at M{i}. See {log}. Correct the failure and run with --resume.')

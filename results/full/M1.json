@@ -1,11 +1,11 @@
 {
   "name": "Geometry",
-  "signature": "ffaee721ae0364d8c73e478b87fcf2466825da9b6e9e115477b80a8cc573df53",
+  "signature": "0890c1907c72e7e0f959fe3404348954511842ad3dd93fbc30f04f2a7238ee33",
   "passed": true,
-  "seconds": 33.0,
+  "seconds": 32.28,
   "command": "python -m pytest -q digital/tests/test_m1.py",
   "files": {
-    "results/full/M1.log": "755342408cce2f03b6ea45e946954ab46a1f6cdb1c80a5abf15b0231d95f2e93",
+    "results/full/M1.log": "5857f4494d9f25388b71ff1113cdb2a5fd47a8f179c702762d7b6ededb94f194",
     "results/full/m1/sectors.csv": "2252440ebf582bf95433370050d408b67c6beef775514ce31e1bed5e13e7cd57",
     "results/full/m1/legacy_subset.csv": "13d755cc11e5dbc118e3c235e7d6f0df50cc20077039a8cc8e757f843dd4efe0",
     "results/full/m1/coverage.png": "5eb163bcfacd82b38a32ab94b46b9982c9715c54380248b41b52d6edc85339cd",

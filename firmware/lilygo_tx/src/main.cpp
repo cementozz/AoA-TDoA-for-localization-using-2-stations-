@@ -1,35 +1,15 @@
 /*
- * LilyGO DoA test transmitter
- * ===========================
- * Transmits a KNOWN reference signal for the RSPduo two-antenna DoA receiver.
- *
- * Default (since 2026-11-24): LoRa packets (SF7, BW125, ~65 ms airtime) at 869.525 MHz,
- * one every 700 ms (~9 % duty cycle, inside the 10 % limit of the EU 869.40-869.65 MHz
- * sub-band). 869.525 MHz is 1.4 MHz away from the other LilyGOs in the lab on 868.1 MHz,
- * so they fall outside the RSPduo's receive band and cannot be mistaken for this one.
- * Frequency, mode, power and packet period are saved in flash (NVS) and survive a reset.
- *
- * CW beacon mode (command b): an unmodulated carrier keyed 100 ms ON / 900 ms OFF. Why CW?
- *   - all energy sits in one frequency bin -> maximum SNR after the FFT
- *   - a pure carrier has a well-defined phase, so the phase difference between the
- *     two antennas is measured directly, without demodulation
- *   - the receiver needs no knowledge of LoRa modulation
- * The ON/OFF keying lets the receiver measure the noise floor between bursts and
- * keeps the transmitter within the 10 % duty-cycle limit of the EU 869.40-869.65 MHz
- * sub-band. CHECK YOUR LOCAL REGULATIONS before transmitting; use the lowest power
- * that gives a good SNR (default 2 dBm is enough for a few metres indoors).
- *
- * Serial commands (115200 baud, newline optional):
- *   b        beacon mode: CW 100 ms on / 900 ms off   (default)
- *   c        continuous CW (shielded lab / short tests only - ignores duty cycle)
- *   l        LoRa packet mode: "DOA-TEST nnnn" every period (SF7, BW125)  (default)
- *   o        transmitter off
- *   + / -    output power +1 / -1 dBm
- *   f869.525 set frequency in MHz (also set the same value in the receiver GUI!)
- *   p700     LoRa packet period in ms (min 100; keep >= 650 ms at 869.525 for 10 % duty)
- *   s        print status
- *   r        reset saved settings to the defaults above
+ * LilyGO DoA test transmitter. Boots with transmission off.
+ * Frequency, power and period are retained. Inspect settings before enabling RF.
+ * The operator must confirm site authorization, EIRP, channel and airtime.
+ * Serial commands at 115200 baud, one line each
+ *   V <role> <device> <run>  start v1 LoRa. Role 1 reference or 2 target
+ *   s  status      o  off      l  legacy LoRa      k  FSK
+ *   b  intermittent CW       c  continuous CW
+ *   f<MHz>   frequency      p<ms>   period       +/-   power
+ *   B and T  legacy FSK presets      r  reset
  */
+
 
 #include <Arduino.h>
 #include <SPI.h>
@@ -348,8 +328,8 @@ void setup() {
     Serial.println("Radio init failed - check the PlatformIO env matches your board.");
     while (true) delay(1000);
   }
-  setMode(g_mode);
-  Serial.println("commands: b=CW beacon c=continuous l=LoRa k=FSK o=off +/-=power f<MHz>=freq "
+  setMode(MODE_OFF);
+  Serial.println("commands: V role id run=LoRa v1 b=CW beacon c=continuous l=LoRa k=FSK o=off +/-=power f<MHz>=freq "
                  "p<ms>=packet period s=status r=reset settings | presets: B=DF reference beacon T=DF target");
 }
 

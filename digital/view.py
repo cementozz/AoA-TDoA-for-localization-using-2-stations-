@@ -43,6 +43,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--profile',type=Path)
     p.add_argument('--out',default='rehearsal.local.html')
+    p.add_argument('--cal-through',type=int,help='last matched calibration target sequence in a single boot replay')
     m=p.add_mutually_exclusive_group()
     m.add_argument('--listen',metavar='BIND_IP')
     m.add_argument('--replay',nargs=2,metavar=('RX1','RX2'))
@@ -57,6 +58,6 @@ def main():
             while True:time.sleep(1)
         except KeyboardInterrupt:http.shutdown();http.server_close()
     elif a.replay:
-        export(a.out,[frame(cfg,r,f'Replay {i+1}') for i,r in enumerate(paired_replay(a.replay,cfg))])
+        export(a.out,[frame(cfg,r,f'Replay {i+1}') for i,r in enumerate(paired_replay(a.replay,cfg,cal_through=a.cal_through))])
     else:export(a.out,examples())
 if __name__=='__main__':main()

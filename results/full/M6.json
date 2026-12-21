@@ -1,0 +1,26 @@
+{
+  "name": "Release checks",
+  "signature": "0890c1907c72e7e0f959fe3404348954511842ad3dd93fbc30f04f2a7238ee33",
+  "passed": true,
+  "seconds": 63.02,
+  "command": "python -m pytest -q tests digital/tests",
+  "files": {
+    "results/full/M6.log": "09d1932d72054c0dab6b174c24f9e352fdf5b45668957932a94a95d4cddd4189",
+    "results/full/m6/m0/profiles.json": "6f9287333ff452ec88cca89990b449174b05c980b431721183408422d331b1c3",
+    "results/full/m6/m5/benchmark.json": "ac34875050ac66a1850c4ad9fcde5051cc44505a77b6385b329359f8a147276d",
+    "results/full/m6/m5/map.html": "ebfde6b18a266184e19c0e1c6af8f3f6d55b886d1923887f08cdcf7deffdeb3a",
+    "results/full/m6/m1/sectors.csv": "2b44396088080d98a6958f4bbca0238f94e19312952b386e2993de622d13739f",
+    "results/full/m6/m1/legacy_subset.csv": "6e64c592d01b9c1c48998eb1e3aa67516db5497eec6385d0357bbb5729bd5c93",
+    "results/full/m6/m1/coverage.png": "7e0b24daa88016e269a626abbe3c05209dd9aa776cfd7193edf54e484159f230",
+    "results/full/m6/m1/design.json": "6806cd984866a3c4ae8b3405e42278c3d6a2e1736d6f6f82b63b32fa4175f7a0",
+    "results/full/m6/m1/beacon_comparison.csv": "d3014381be8e3520eb0d51c03f9f55381af0f319bd1db22cffba76ddc6937d51",
+    "results/full/m6/m1/validation.csv": "7dbc947d74ee61abf4b0f60ad7ff00efe4ac1e31e0318e4c353d4c047ccfe991",
+    "results/full/m6/m1/timing.csv": "d8529f0285fedbc3c91d51261f7b3945f353c3073eb7d374f7dc9eb806a6865a",
+    "results/full/m6/m1/screen.csv": "204f2fc4018b9cb4b5267f8cea8c3844069b927bc0a5c325e28276387fc921cd",
+    "results/full/m6/m2/example_manifest.json": "cf53508978d7cc65299a1d02f94563a7eec579be6f335e62a0d9465a79ec0c51",
+    "results/full/m6/m3/packet.txt": "5ada78e3808545c079fef93d80c2440fcf1c7a6122f1dcd555bee090ad7999b7",
+    "results/full/m6/m3/css.json": "977db011bb661116566ae0d20e827bc64773be6039e7077f06535c7e0d88d002",
+    "results/full/m6/m4/events.json": "325bfc0c04e825f1b3f29eb13f32e0773c36102218bdb8b79fdb14fec671dc17",
+    "results/full/m6/m4/multipath.csv": "9e776174e6bcc815ee85221adb67494adc7b7cd6cfa574e360cb5e28287a835d"
+  }
+}

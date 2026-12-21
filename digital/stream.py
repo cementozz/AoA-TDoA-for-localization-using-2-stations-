@@ -52,7 +52,7 @@ def station_windows(path,sid,cfg,chunk=65536):
         yield from st.take_outbox()
         prev=(epoch,n+x.shape[1])
 
-def paired_replay(paths,cfg,chunk=65536):
+def paired_replay(paths,cfg,chunk=65536,cal_through=None):
     d=config_for(cfg,'replay')
     streams=[station_windows(p,sid,d,chunk) for sid,p in enumerate(paths,1)]
     eng=Engine(copy.deepcopy(cfg))
@@ -60,7 +60,10 @@ def paired_replay(paths,cfg,chunk=65536):
         for m in pair:
             if m:
                 r=eng.accept(m)
-                if r:yield r
+                if r:
+                    if cal_through is not None and r.get('quality')=='calibrating' and r['key']['seq']==cal_through:
+                        eng.finish_calibration()
+                    yield r
 
 class Server:
     page='lora.html'

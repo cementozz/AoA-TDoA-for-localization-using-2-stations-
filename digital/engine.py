@@ -111,8 +111,11 @@ class Engine:
             ns-=self.bias[2]
         st=math.hypot(self.cfg['sigma_ns'],v['sigma'])
         sd=np.hypot(np.radians(self.cfg['phase_deg']),v['spread'])
-        dd=ns*M_NS if st<=self.cfg['limit_ns'] else None
+        dd=ns*M_NS if self.cfg.get('timing_enabled',True) and st<=self.cfg['limit_ns'] else None
         result=self.grid.solve(phase,sd,dd,st*M_NS,detail=True)
+        result['timing_reason']=('used' if result['timing'] else
+            'disabled in profile' if not self.cfg.get('timing_enabled',True) else
+            'timing uncertainty' if dd is None else 'outside physical bound')
         result.update(meta,phase=phase.tolist(),tdoa_ns=float(ns),sigma_ns=st,
             reference_ids=v['ids'],age=v['age'],drift_ppm=v['drift']/1000)
         self.result=result

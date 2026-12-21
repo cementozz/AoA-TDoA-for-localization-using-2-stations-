@@ -42,3 +42,25 @@
 - The standalone results/full/m5/map.html shows signed delay, angle branches, candidate masses, the nominal region and a separate truth toggle. The offline loss and restart pages are illustrative. The live API was exercised with synthetic station messages. Packet windows are a separate test from full-rate recording.
 - The installed Chromium launcher had no browser binary. The Playwright CDN returned 403. Using local headless Chromium 158 via DF_CHROMIUM resolved this. The browser test verified a two-region tie, timing fallback, waiting and recovery, a hybrid fix, stale timeout and station restart.
 - A dual-channel 2 MS/s synthetic packet passed channelization, detection and decoding with identical reports under two replay block sizes. A 60-second virtual run delivered 60 of 60 target pairs, with one pending observation at most. See benchmark.json for host and timing. This benchmark times scheduled windows on Linux x86-64. It cannot establish Pi throughput or test real network latency.
+
+## M6 · Reproducible handoff
+
+- Ran the complete public source tree with Python 3.12, g++, Chromium 158 and the dependencies in results/full/m0/profiles.json. The command was python run_digital.py with DF_CHROMIUM pointing at the working executable. M0–M6 passed in order. The M6 regression ran 78 tests, all passed with one unrelated pytest plugin deprecation warning. Re-running python run_digital.py --resume verified all seven checkpoints. The runner writes results/full/RUN.md after each stage, including failures. Missing, malformed or altered evidence invalidates the checkpoint.
+- Added digital/prepare.py and run_digital.bat. The field example starts with timing disabled and requires a surveyed target calibration. Reset now requires a fresh calibration when one was configured. Replay can finish calibration at an explicit recorded sequence. See docs/START.md for laptop, Raspberry Pi, build, profiles, disk budgeting, first capture and replay.
+- Included native source and build scripts. sh native/build_linux.sh succeeded on x86-64. The older firmware could resume transmission at power-up. Changed startup to OFF, pinned RadioLib 7.8.1 and rebuilt lora32_v21 successfully in the public tree. The build used 22,776 bytes of RAM and 351,057 bytes of flash. No firmware was flashed or transmitted.
+- The 60-second window rehearsal used 240 observations, 5.79 seconds of host time, p95 processing time of 23.8 ms per observation and zero missing target pairs. Real RF, Windows and Pi rates remain unverified. See docs/FINDINGS.md for the coverage shortfall, references and outstanding work.
+
+### Backup history
+
+| Stage | GitHub main checkpoint |
+|---|---|
+| M0 and M1 | [67bde48](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commit/67bde48e23ab1d58e7b1d835dec9991dc55f87ba) |
+| M2 | [58d4d0f](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commit/58d4d0f9a6a16672adf082ebfc79d4a8231c9e70) |
+| M3 | [0d89431](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commit/0d894315506cfe61f10b9209271f87a32af08d48) |
+| M4 | [bd7b38d](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commit/bd7b38dc9a29a2c780c5702c681a8b8e3dd751f8) |
+| M5 | [326fc1b](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commit/326fc1bc61641aac8b932e52940d3949c718c21e) |
+| M6 and later | [History of this log](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commits/main/PROGRESS.md) |
+
+### Next checkpoint
+
+Start by verifying the current tree with python run_digital.py --resume. The highest priority is an independently generated LoRa waveform or short paired board capture. Preserve all failures privately. Before increasing the coverage claim, test the north-facing candidate on both sides of the baseline with independent validation positions and measure bias, lost pairs and false fixes. Update this log and the linked evidence at every change, including failed experiments.

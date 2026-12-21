@@ -1,0 +1,12 @@
+{
+  "name": "Map and rehearsal",
+  "signature": "0890c1907c72e7e0f959fe3404348954511842ad3dd93fbc30f04f2a7238ee33",
+  "passed": true,
+  "seconds": 11.94,
+  "command": "python -m pytest -q digital/tests/test_m5.py",
+  "files": {
+    "results/full/M5.log": "ee6bc957daedadf9bc59875c52f347ed5e4159ccfa9377c7863511b4ba1c08e6",
+    "results/full/m5/benchmark.json": "219ca8507c11baa57f562de4bcdd2b8c05a496fce597d13ef41f43c32d792e2c",
+    "results/full/m5/map.html": "ebfde6b18a266184e19c0e1c6af8f3f6d55b886d1923887f08cdcf7deffdeb3a"
+  }
+}
