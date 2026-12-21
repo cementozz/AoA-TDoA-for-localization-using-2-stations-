@@ -1,0 +1,481 @@
+% Standalone report. Compile twice using pdfLaTeX. No external figure files.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,top=23mm,bottom=22mm,headheight=22pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo,courier}
+\usepackage[scaled=.91]{helvet}
+\usepackage{amsmath,booktabs,array,xcolor,tikz,fancyhdr,microtype}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{142F43}
+\definecolor{sea}{HTML}{00766F}
+\definecolor{blue}{HTML}{265DA0}
+\definecolor{amber}{HTML}{B34A19}
+\definecolor{muted}{HTML}{465E6E}
+\definecolor{rulecol}{HTML}{C9D9DD}
+\definecolor{mist}{HTML}{EDF5F4}
+\definecolor{lav}{HTML}{E3DDF2}
+\definecolor{violet}{HTML}{7955AB}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=sea,pdftitle={Two-station LoRa localization},pdfauthor={Communications Lab}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\bfseries\footnotesize\color{sea}COMMUNICATIONS LAB}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}LoRa localization \quad / \quad Digital study}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}21 December 2026 \quad / \quad Two receiving stations}
+\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage\enspace / \enspace 9}
+\renewcommand{\headrulewidth}{.45pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\linespread{1.065}
+\newcommand{\hd}[2]{\clearpage\pdfbookmark[1]{#2}{p#1}{\sffamily\bfseries\color{sea}\small #1\hspace{6pt}\rule[2.5pt]{20mm}{1pt}}\par
+{\sffamily\bfseries\fontsize{23}{26}\selectfont\color{ink}#2\par}\vspace{1mm}}
+\newcommand{\subh}[1]{\par\vspace{2.5mm}{\sffamily\bfseries\large\color{ink}#1\par}\vspace{-1mm}}
+\newcommand{\capt}[2]{{\small\color{muted}\textsf{\textbf{\color{sea}Fig.\ #1}}\quad #2\par}}
+\newcommand{\focus}[2]{\par\vspace{1mm}\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textsf{\bfseries\color{sea}#1}\enspace #2}}\par\endgroup}
+\newcommand{\source}[1]{\vfill{\color{rulecol}\hrule}\vspace{1.8mm}{\footnotesize\sffamily\color{muted}#1\par}}
+\newcommand{\hi}[1]{\textsf{\bfseries\color{sea}#1}}
+\newcommand{\dd}{^{\circ}}
+\newcommand{\ns}{\,\mathrm{ns}}
+\newcommand{\m}{\,\mathrm{m}}
+\newcommand{\us}{\,\mu\mathrm{s}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\repo}{https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-}
+\newcommand{\evidence}[2]{\href{\repo/blob/06c801a7b760f6e5448184989b8c0225d9f07dab/#1}{#2}}
+\tikzset{every node/.style={font=\sffamily\small,text=ink},arr/.style={-{Stealth[length=2.1mm]},semithick},axis/.style={arr,muted},beam/.style={line width=1pt,blue},beamt/.style={line width=1pt,amber}}
+\renewcommand{\arraystretch}{1.26}
+\newcommand{\tablefont}{\small\sffamily\setlength{\tabcolsep}{5pt}}
+\begin{document}
+\color{ink}
+\pdfbookmark[1]{System overview}{p1}
+{\sffamily\bfseries\fontsize{28}{32}\selectfont Two-station LoRa localization\par}
+{\sffamily\large\color{sea}How angle and arrival time narrow down a transmitter's position\par}
+\vspace{2mm}
+Imagine that two receivers hear the same packet. Each can estimate a direction, but each has a front and a back. Several intersections can therefore look convincing. This report asks whether the \emph{difference in arrival time} can tell us which intersection to trust.
+
+\begin{center}
+\begin{tikzpicture}[x=.20cm,y=.165cm]
+\fill[mist] (-21,-6) rectangle (29,35);
+\foreach \x in {-15,-10,...,25}\draw[white] (\x,-6)--(\x,35);
+\foreach \y in {0,5,...,30}\draw[white] (-21,\y)--(29,\y);
+\draw[axis] (-17,24)--(-17,31) node[above]{N};
+\draw[axis] (-17,24)--(-11,24) node[right]{E};
+\foreach \x/\y in {5/30,-15/8}{
+\draw[muted!68,densely dashed] (\x,\y)--(0,0) (\x,\y)--(20,10);
+\fill[ink] (\x,\y) ++(-.115cm,-.115cm) rectangle ++(.23cm,.23cm);}
+\draw[beam] (0,0)--(10,20);
+\draw[beamt] (20,10)--(10,20);
+\foreach \x/\y/\i/\col in {0/0/1/blue,20/10/2/amber}{
+\draw[arr,\col] (\x,\y)--++(0,5);
+\draw[line width=1.2pt,\col] (\x,\y)++(-2,0)--++(4,0);
+\foreach \a in {-2,2}\fill[\col] (\x+\a,\y) circle (2.6pt);
+\node[below,font=\sffamily\bfseries\small] at (\x,\y-1){RX\i};}
+\node[above right] at (6.5,30){B1};
+\node[above] at (-15,10){B2};
+\fill[sea] (10,20) circle (4pt);
+\node[above right,text=sea,font=\sffamily\bfseries\small] at (10,20){Target};
+\node[anchor=north west,text width=5.45cm,inner sep=0pt,align=left] at (32,34) {
+\hi{Two receivers}\\[-1pt]RX1 at $(0,0)$ and RX2 at $(20,10)$ metres. Both face north. Each has two antennas sharing a local sample clock.\\[7pt]
+\hi{Known references}\\[-1pt]B1 at $(5,30)$ and optional B2 at $(-15,8)$ help estimate timing and phase errors.\\[7pt]
+\hi{Unknown transmitter}\\[-1pt]The test position $(10,20)$ is hidden from the estimator. We use it to check the answer.};
+\end{tikzpicture}
+\end{center}
+\capt{1}{Example geometry in east--north coordinates. Solid paths carry the target signal. Dashed paths carry reference packets. Antenna pairs are enlarged for clarity.}
+
+\subh{What each part contributes}
+A LilyGO radio sends a LoRa packet. Each RSPduo station records two simultaneous signals and measures their phase difference. This gives \textbf{angle of arrival (AoA)} information. The central computer pairs matching packets and compares timestamps to obtain \textbf{time difference of arrival (TDoA)}. It scores candidate positions and displays the plausible regions on a map.
+
+The model assumes a stationary target and approximately equal antenna heights. It searches all $360\dd$ in the horizontal plane. A reference transmitter adds calibration information. Only the two receiving stations observe the unknown target, so each emission supplies just one independent time difference.
+
+\focus{Main result}{For the best north-facing layout in the screening study, adding timing raised the fraction of attempts with a unique fix within 10 m from \textbf{15.27\% to 52.63\%}. That leaves almost half of the attempts unresolved or outside tolerance.}
+\subh{What has been verified?}
+The digital suite passed 78 tests. A 60-second simulation matched all 60 target emissions in scheduled signal windows. The LilyGO firmware compiled. A separate replay test recovered a known packet from two-channel samples. Real radio decoding, synchronization accuracy and field coverage still need independent measurements.
+\source{Scope \quad Source revision \evidence{README.md}{06c801a}. All performance results here are digital. Pages 2--5 follow one packet, pages 6--8 examine the evidence and page 9 proposes the next experiments.}
+
+\hd{02}{What the two stations receive}
+LoRa encodes information using \emph{chirps}, signals whose frequency sweeps over time. Known chirps let a receiver find a packet. Later chirps carry the encoded data. Our localization profile uses raw LoRa on one shared channel, with different devices transmitting at staggered times.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[axis] (0,0)--(15.52,0) node[right]{Time};
+\draw[axis] (0,0)--(0,1.72) node[above right]{Frequency};
+\foreach \i in {0,...,7}\draw[beam] (.44*\i+.07,.12)--(.44*\i+.47,1.42);
+\foreach \i in {0,1}\draw[line width=1pt,sea] (3.63+.55*\i,.42)--(4.0+.55*\i,1.42) (4.0+.55*\i,.12)--(4.13+.55*\i,.42);
+\foreach \i in {0,1}\draw[beamt] (4.85+.55*\i,1.42)--(5.36+.55*\i,.12);
+\draw[beamt] (5.95,1.42)--(6.08,1.10);
+\fill[mist] (6.25,.10) rectangle (15.4,1.44);
+\node[align=center] at (10.83,.77){Encoded header, payload and CRC\\38 symbols in this profile};
+\draw[amber,dashed] (4.85,-.14)--(4.85,1.92);
+\node[anchor=west,text=amber,font=\sffamily\bfseries\small] at (4.99,1.88){Timestamp at first downchirp};
+\node[below] at (1.72,-.10){8 upchirps};
+\node[below] at (4.13,-.10){Sync};
+\node[below] at (5.57,-.10){SFD};
+\node[below] at (10.83,-.10){Data portion};
+\end{tikzpicture}
+\end{center}
+\capt{2}{Schematic waveform, with the data portion compressed. Both receivers time the start of the first downchirp in the start-of-frame delimiter (SFD), ten symbols after the preamble begins.}
+
+\subh{How long is one transmission?}
+The example carrier is 869.525 MHz. The spreading factor is $\mathrm{SF}=7$, the bandwidth is $\mathrm{BW}=125$ kHz and the coding rate is $4/5$. The private sync word is \code{0x12}. With an explicit header and payload error check, the symbol and packet durations are
+\[
+ T_{\rm sym}=\frac{2^{\rm SF}}{\rm BW}=\frac{128}{125\,000}=1.024\ \mathrm{ms},
+ \qquad T_{\rm pkt}=(8+4.25+38)T_{\rm sym}=51.456\ \mathrm{ms}.
+\]
+The 4.25 symbols cover synchronization and the delimiter. The 16 bytes below are the application payload. The radio adds its own header, coding and cyclic redundancy check (CRC).
+
+\subh{Decoding the 16-byte identity}
+{\tablefont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll ll@{}}
+\toprule
+Bytes & Field & Hexadecimal example & Meaning at the receiver\\
+\midrule
+0 & Version & \texttt{01} & Use the v1 decoder\\
+1 & Role & \texttt{02} & 1 is a reference, 2 is the target\\
+2--3 & Transmitter & \texttt{00 65} & Device 101\\
+4--7 & Run & \texttt{00 00 00 2A} & Experiment 42\\
+8--11 & Boot & \texttt{12 34 56 78} & Identifies this transmitter session\\
+12--15 & Sequence & \texttt{00 00 00 7D} & Emission number 125\\
+\bottomrule
+\end{tabular*}\par}
+Fields are unsigned, most significant byte first. The sequence advances for every emission. A fresh boot ID separates restarts and sequence wraparound. Neither coordinates nor a transmit timestamp are needed in the payload.
+
+\focus{A missed packet}{If RX1 receives 125 and RX2 receives 126, no pair is formed. A reflected copy of 125 still carries the correct bytes. The CRC checks the data, while signal quality and geometry must assess the path.}
+\source{Implementation \quad \evidence{digital/phy.py}{Python waveform and decoder} \quad / \quad \evidence{firmware/lilygo_tx/include/localize.h}{Firmware serializer} \quad / \quad \evidence{results/full/m3/packet.txt}{Cross-language test vector}. The legacy FSK diagnostic mode uses a different signal.}
+
+
+\hd{03}{How two antennas measure direction}
+Each station measures the \emph{same} radio wave twice. If it arrives from the east, the eastern antenna B encounters the wave slightly earlier than A. At the carrier frequency, that tiny path difference appears as a measurable shift in phase, the position within a wave cycle.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{scope}[shift={(3.4,2.6)}]
+\draw[axis] (0,-2.1)--(0,2.12) node[above]{North};
+\draw[line width=1.2pt] (-2,0)--(2,0);
+\foreach \x/\t in {-2/A,2/B}{\fill[ink](\x,0)circle(3pt);\node[below] at (\x,-.06){\t};}
+\draw[arr,blue,line width=1.25pt] (0,0)--(1.1,1.9) node[right,text=blue]{$30\dd$};
+\draw[arr,amber,line width=1.25pt] (0,0)--(1.1,-1.9) node[right,text=amber]{$150\dd$};
+\draw[blue] (0,.93) arc[start angle=90,end angle=60,radius=.93];
+\draw[dashed,muted] (1.1,1.9)--(1.1,-1.9);
+\node[left] at (-.2,1.3){Front};
+\node[left] at (-.2,-1.3){Rear};
+\draw[<->,muted] (-2,-.78)--(-.11,-.78);
+\node[below,font=\sffamily\footnotesize] at (-1.1,-.78){$d/2$};
+\end{scope}
+\begin{scope}[shift={(7.7,2.6)},x=.022cm,y=.011cm]
+\fill[mist] (0,-180) rectangle (360,180);
+\foreach \x in {0,90,180,270,360}{
+\draw[white] (\x,-180)--(\x,180);
+\node[below,font=\sffamily\footnotesize] at (\x,-182){$\x\dd$};}
+\draw[muted] (0,0)--(360,0);
+\foreach \y in {-167,0,167}\node[left,font=\sffamily\footnotesize] at (0,\y){$\y\dd$};
+\draw[sea,line width=1.15pt] plot[domain=0:360,samples=91] (\x,{167.065*sin(\x)});
+\draw[dashed,ink] (0,83.53)--(150,83.53);
+\fill[blue] (30,83.53) circle (2.7pt);
+\fill[amber] (150,83.53) circle (2.7pt);
+\node[above] at (180,188){Measured phase versus bearing};
+\node[anchor=west,font=\sffamily\footnotesize] at (165,97){Same phase};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\capt{3}{The front and rear directions have the same eastward component. A single east--west pair cannot tell them apart, even when its phase reading is perfect.}
+
+\subh{From path length to electrical phase}
+Let $d$ be antenna spacing, $\lambda$ wavelength, $\theta$ bearing clockwise from north and $h$ the heading of the pair's front. Far enough from the source, the wavefront is locally flat. Its path difference is the projection of the spacing onto the arriving direction.
+\[
+ \Delta \ell\simeq d\sin(\theta-h),\qquad
+ \phi=\operatorname{wrap}\!\left(\frac{2\pi}{\lambda}\,\Delta\ell\right),
+ \qquad \lambda=\frac{c}{f}.
+\]
+Here $c$ is the speed of light. Wrapping places a phase in $[-\pi,\pi)$ because a full turn looks identical. With $f=869.525$ MHz, $\lambda\approx34.48$ cm. Choosing $d=16$ cm keeps the spacing below half a wavelength, avoiding additional full-cycle ambiguities.
+
+\textbf{Try the numbers.} At $30\dd$ with $h=0$, the path difference is $16\sin30\dd=8$ cm. That is $8/34.48$ of a cycle, or $83.5\dd$ of phase. At $150\dd$, the sine is identical. For the target in Fig.~1, RX1 measures about $+74.7\dd$ of phase and RX2 measures $-118.1\dd$.
+
+\subh{Why some angles are much harder}
+Near the front the graph is steep. Near east or west, called \emph{endfire}, the curve is nearly flat. The same phase noise can then produce a much larger bearing error. Writing $\sigma$ for standard deviation, the local approximation is
+\[
+ \sigma_\theta \approx \frac{\sigma_\phi}{(2\pi d/\lambda)\,|\cos(\theta-h)|}.
+\]
+With $10\dd$ phase noise, this gives about $3.4\dd$ bearing noise at broadside and $13.2\dd$ at $75\dd$ from the front. Close to endfire this linear approximation breaks down. Scoring the measured phase directly preserves the curved relationship and both branches.
+\source{Convention \quad B lies on the right when facing the array front. For complex samples $A_n,B_n$, the raw phase comes from $\arg(\sum_n B_n A_n^*)$, where $*$ denotes conjugation. Swapping cables flips its sign. See \evidence{digital/geometry.py}{the array model}.}
+
+\hd{04}{How a beacon corrects two clocks}
+Suppose the target sends a packet at an unknown time $t_0$. It travels $r_i$ metres to the timing antenna A at station $i$. The receiver clock adds an offset $b_i$ and the measurement has an error $e_i$. Subtracting the timestamps cancels $t_0$.
+\[
+ t_i=t_0+\frac{r_i}{c}+b_i+e_i
+ \quad\Longrightarrow\quad
+ t_2-t_1=\underbrace{\frac{r_2-r_1}{c}}_{\text{wanted delay}}+
+ \underbrace{(b_2-b_1)}_{\text{clock difference}}+(e_2-e_1).
+\]
+A positive corrected delay means RX2 heard the packet later. At radio propagation speed, $1\ns$ corresponds to about $0.30\m$ of path difference. A clock error of $1\us$ mimics nearly $300\m$, more than the separation of our receivers.
+
+\subh{Subtract the known part first}
+For beacon $B$ the surveyed position gives both distances. Subtract its predicted delay from its measured difference. The remainder estimates the relative clock offset at that instant.
+\[
+ \widehat b(t_B)=(t_{2,B}-t_{1,B})-\frac{r_{2,B}-r_{1,B}}{c},
+ \qquad \widehat{\Delta t}_T=(t_{2,T}-t_{1,T})-\widehat b(t_T).
+\]
+Repeated references reveal drift. The current fit uses a recent window of up to 12 seconds, screens inconsistent observations and fits a line to estimate the offset at the target time. It needs at least four recent pairs spanning at least one second. A newest reference older than 2.6 seconds blocks the prediction.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[axis] (0,0)--(15.85,0);
+\foreach \x/\id/\clr in {0.9/B1/blue,2.83/T/sea,4.76/B2/amber,6.69/T/sea,8.62/B1/blue,10.55/T/sea,12.48/B2/amber,14.41/T/sea}{
+\fill[\clr!11] (\x-.65,.15) rectangle (\x+.65,.93);
+\node[text=\clr,font=\sffamily\bfseries\small] at (\x,.54){\id};}
+\foreach \x/\t in {.9/0,4.76/1,8.62/2,12.48/3}\node[below] at (\x,-.01){\t\ s};
+\node[below] at (14.41,-.01){3.5 s};
+\end{tikzpicture}
+\end{center}
+\capt{4}{Example simulation schedule. B1 and B2 alternate in the reference slots. T is the target. Blocks show order only. Both receivers must identify the same emission. Physical transmitters currently rely on staggered periodic starts, so overlaps remain possible.}
+
+\subh{Phase needs its own calibration}
+At each station, subtract the beacon's expected phase from its measured phase. Average the residuals on a circle, so $179\dd$ and $-179\dd$ average near $180\dd$. Subtract this offset from the target measurement. The heading still comes from the survey. One beacon alone cannot determine both an unknown heading and a phase offset.
+
+For example, suppose the clock fit predicts RX2 is $1{,}000\ns$ ahead. A raw difference of $970\ns$ then becomes $970-1{,}000=-30\ns$. This is the reading we will use on page 5.
+
+\focus{Separate calibration from validation}{The field profile starts with timing disabled. It uses at least five stable target pairs at a surveyed point to correct residual phase and delay. Test at another point before trusting timing. A receiver restart clears the corrections.}
+\source{Implementation \quad \evidence{digital/references.py}{Clock and phase fit} \quad / \quad \evidence{digital/engine.py}{Pairing and target calibration}. The central computer uses receiver sample indices. Network arrival time never enters the propagation equation.}
+
+
+\hd{05}{Which intersection should the map show?}
+Return to the example target $P=(10,20)$ m. Follow both possible bearings from each station. Two forward-ray intersections survive. For each candidate, compute its distance to the two timing antennas and ask which predicted delay matches the observation.
+
+\begin{center}
+\begin{tikzpicture}[x=.125cm,y=.125cm]
+\node[above,font=\sffamily\bfseries\small] at (10,26){Both stations at the same northing};
+\begin{scope}
+\clip (-21,-26) rectangle (41,26);
+\fill[ink!4] (-21,-26) rectangle (41,26);
+\fill[lav] (23.02,-40.00)--(22.40,-38.00)--(21.79,-36.00)--(21.17,-34.00)--(20.56,-32.00)--(19.95,-30.00)--(19.34,-28.00)--(18.74,-26.00)--(18.15,-24.00)--(17.56,-22.00)--(16.98,-20.00)--(16.41,-18.00)--(15.85,-16.00)--(15.32,-14.00)--(14.80,-12.00)--(14.32,-10.00)--(13.88,-8.00)--(13.51,-6.00)--(13.21,-4.00)--(13.02,-2.00)--(12.96,0.00)--(13.02,2.00)--(13.21,4.00)--(13.51,6.00)--(13.88,8.00)--(14.32,10.00)--(14.80,12.00)--(15.32,14.00)--(15.85,16.00)--(16.41,18.00)--(16.98,20.00)--(17.56,22.00)--(18.15,24.00)--(18.74,26.00)--(19.34,28.00)--(19.95,30.00)--(20.56,32.00)--(21.17,34.00)--(21.79,36.00)--(22.40,38.00)--(23.02,40.00)--(-2.84,40.00)--(-2.24,38.00)--(-1.64,36.00)--(-1.04,34.00)--(-0.44,32.00)--(0.15,30.00)--(0.74,28.00)--(1.32,26.00)--(1.90,24.00)--(2.48,22.00)--(3.04,20.00)--(3.60,18.00)--(4.14,16.00)--(4.66,14.00)--(5.16,12.00)--(5.63,10.00)--(6.05,8.00)--(6.42,6.00)--(6.71,4.00)--(6.89,2.00)--(6.96,0.00)--(6.89,-2.00)--(6.71,-4.00)--(6.42,-6.00)--(6.05,-8.00)--(5.63,-10.00)--(5.16,-12.00)--(4.66,-14.00)--(4.14,-16.00)--(3.60,-18.00)--(3.04,-20.00)--(2.48,-22.00)--(1.90,-24.00)--(1.32,-26.00)--(0.74,-28.00)--(0.15,-30.00)--(-0.44,-32.00)--(-1.04,-34.00)--(-1.64,-36.00)--(-2.24,-38.00)--(-2.84,-40.00)--cycle;
+\draw[violet,thick] (10.07,-40.00)--(10.06,-38.00)--(10.05,-36.00)--(10.05,-34.00)--(10.04,-32.00)--(10.03,-30.00)--(10.03,-28.00)--(10.02,-26.00)--(10.01,-24.00)--(10.01,-22.00)--(10.00,-20.00)--(9.99,-18.00)--(9.99,-16.00)--(9.98,-14.00)--(9.98,-12.00)--(9.97,-10.00)--(9.97,-8.00)--(9.96,-6.00)--(9.96,-4.00)--(9.96,-2.00)--(9.96,0.00)--(9.96,2.00)--(9.96,4.00)--(9.96,6.00)--(9.97,8.00)--(9.97,10.00)--(9.98,12.00)--(9.98,14.00)--(9.99,16.00)--(9.99,18.00)--(10.00,20.00)--(10.01,22.00)--(10.01,24.00)--(10.02,26.00)--(10.03,28.00)--(10.03,30.00)--(10.04,32.00)--(10.05,34.00)--(10.05,36.00)--(10.06,38.00)--(10.07,40.00);
+\foreach \j in {-20,-10,...,40}\draw[white,thin] (\j,-26)--(\j,26);
+\foreach \j in {-20,-10,...,20}\draw[white,thin] (-21,\j)--(41,\j);
+\draw[beam] (16,32)--(0,0)--(16,-32);
+\draw[beamt] (4,32)--(20,0)--(4,-32);
+\fill[blue](0,0)circle(2.5pt)node[left,text=blue]{RX1};
+\fill[amber](20,0)circle(2.5pt)node[right,text=amber]{RX2};
+\foreach \a/\b in {10/-23,10/-22,9/-21,10/-21,11/-21,9/-20,10/-20,11/-20,9/-19,10/-19,11/-19,10/-18,10/18,9/19,10/19,11/19,9/20,10/20,11/20,9/21,10/21,11/21,10/22,10/23}\fill[sea] (\a-.5,\b-.5)rectangle ++(1,1);
+\draw[ink] (10,20)circle(2.8pt)node[right=4pt,font=\sffamily\footnotesize\bfseries]{P};
+\draw[ink] (10,-20)circle(2.8pt)node[right=4pt,font=\sffamily\footnotesize\bfseries]{Q};
+\draw[axis] (-16,11)--(-16,19)node[above]{N};
+\draw[ink,|-|] (26,-21)--(36,-21)node[midway,above,font=\sffamily\footnotesize]{10 m};
+\end{scope}
+\end{tikzpicture}\quad
+\begin{tikzpicture}[x=.125cm,y=.125cm]
+\node[above,font=\sffamily\bfseries\small] at (10,26){RX2 moved 10 m north};
+\begin{scope}
+\clip (-21,-26) rectangle (41,26);
+\fill[ink!4] (-21,-26) rectangle (41,26);
+\fill[lav] (58.29,-15.54)--(55.94,-14.48)--(53.59,-13.41)--(51.25,-12.35)--(48.91,-11.28)--(46.58,-10.21)--(44.26,-9.13)--(41.95,-8.06)--(39.64,-6.97)--(37.35,-5.88)--(35.08,-4.78)--(32.83,-3.67)--(30.60,-2.55)--(28.42,-1.40)--(26.28,-0.24)--(24.21,0.97)--(22.24,2.22)--(20.41,3.54)--(18.77,4.95)--(17.39,6.50)--(16.32,8.20)--(15.60,10.07)--(15.19,12.11)--(15.04,14.27)--(15.09,16.53)--(15.27,18.86)--(15.55,21.23)--(15.90,23.64)--(16.29,26.08)--(16.73,28.53)--(17.19,31.00)--(17.68,33.47)--(18.18,35.96)--(18.69,38.46)--(19.22,40.95)--(19.75,43.46)--(20.29,45.96)--(20.84,48.47)--(21.39,50.99)--(21.95,53.50)--(22.51,56.02)--(-4.11,42.71)--(-3.39,40.83)--(-2.68,38.95)--(-1.96,37.07)--(-1.24,35.20)--(-0.52,33.32)--(0.20,31.44)--(0.92,29.57)--(1.65,27.70)--(2.37,25.82)--(3.10,23.95)--(3.84,22.08)--(4.58,20.22)--(5.32,18.35)--(6.07,16.49)--(6.84,14.64)--(7.62,12.79)--(8.41,10.95)--(9.23,9.13)--(10.08,7.31)--(10.95,5.52)--(11.86,3.74)--(12.81,1.97)--(13.78,0.22)--(14.77,-1.52)--(15.78,-3.25)--(16.81,-4.97)--(17.84,-6.69)--(18.89,-8.41)--(19.94,-10.12)--(20.99,-11.83)--(22.05,-13.53)--(23.11,-15.24)--(24.18,-16.94)--(25.24,-18.64)--(26.31,-20.35)--(27.38,-22.05)--(28.45,-23.75)--(29.52,-25.45)--(30.59,-27.15)--(31.67,-28.85)--cycle;
+\draw[violet,thick] (42.61,-23.38)--(41.02,-21.94)--(39.44,-20.49)--(37.85,-19.05)--(36.28,-17.60)--(34.70,-16.15)--(33.14,-14.70)--(31.57,-13.24)--(30.02,-11.78)--(28.47,-10.32)--(26.93,-8.85)--(25.41,-7.38)--(23.90,-5.90)--(22.42,-4.40)--(20.97,-2.89)--(19.55,-1.36)--(18.19,0.19)--(16.90,1.78)--(15.69,3.41)--(14.60,5.10)--(13.64,6.86)--(12.81,8.68)--(12.11,10.57)--(11.53,12.51)--(11.03,14.50)--(10.61,16.52)--(10.23,18.57)--(9.90,20.64)--(9.59,22.73)--(9.31,24.82)--(9.04,26.92)--(8.79,29.03)--(8.55,31.15)--(8.32,33.27)--(8.09,35.39)--(7.87,37.52)--(7.66,39.64)--(7.44,41.78)--(7.24,43.91)--(7.03,46.04)--(6.83,48.18);
+\foreach \j in {-20,-10,...,40}\draw[white,thin] (\j,-26)--(\j,26);
+\foreach \j in {-20,-10,...,20}\draw[white,thin] (-21,\j)--(41,\j);
+\draw[beam] (16,32)--(0,0)--(16,-32);
+\draw[beamt] (-6,36)--(20,10)--(-20,-30);
+\fill[blue](0,0)circle(2.5pt)node[left,text=blue]{RX1};
+\fill[amber](20,10)circle(2.5pt)node[right,text=amber]{RX2};
+\foreach \a/\b in {9/19,10/19,11/19,9/20,10/20,11/20,9/21,10/21}\fill[sea] (\a-.5,\b-.5)rectangle ++(1,1);
+\draw[ink] (10,20)circle(2.8pt)node[right=4pt,font=\sffamily\footnotesize\bfseries]{P};
+\draw[ink] (3.33,-6.67)circle(2.8pt)node[right=4pt,font=\sffamily\footnotesize\bfseries]{Q};
+\draw[axis] (-16,11)--(-16,19)node[above]{N};
+\draw[ink,|-|] (26,-21)--(36,-21)node[midway,above,font=\sffamily\footnotesize]{10 m};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\capt{5}{Blue and orange are the bearing branches. Purple is the signed delay curve with a $\pm6$ m range-difference band. Green cells show the solver's nominal 95\% region for exact inputs with assumed phase uncertainty 0.08 rad on a 1 m grid. Both pairs face north in both panels.}
+
+\subh{A worked example with channel A as the time reference}
+{\tablefont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llllr@{}}
+\toprule
+RX2 midpoint & Other intersection $Q$ & Delay at $P$ & Delay at $Q$ & Separation\\
+\midrule
+$(20,0)$ & $(10,-20)$ & $-0.24$ ns & $-0.24$ ns & 0 ns\\
+$(20,10)$ & $(3.33,-6.67)$ & $-27.72$ ns & $+53.45$ ns & 81.17 ns\\
+\bottomrule
+\end{tabular*}\par}
+In the first arrangement, reflecting the target across the receiver line preserves both phases and the delay. Each green region carries about 47.6\% of total probability. Their midpoint would be a poor estimate. In the second, the path difference at $P$ is $-8.31$ m. A delay measurement of $-30\ns$ misses $P$ by only $2.28\ns$ but misses $Q$ by $83.45\ns$.
+
+\subh{From intersections to an area}
+Noise can keep ideal rays from intersecting. The solver therefore tests every grid point $p$. Let $\delta\phi_i$ be its wrapped phase error at station $i$, and $\delta t$ its signed timing error. Divide each error by the corresponding uncertainty, then add the squares.
+\[
+ J(p)=\left(\frac{\delta\phi_1}{\sigma_{\phi_1}}\right)^2+
+      \left(\frac{\delta\phi_2}{\sigma_{\phi_2}}\right)^2+
+      \left(\frac{\delta t}{\sigma_t}\right)^2,\qquad
+ w(p)=\frac{\exp[-J(p)/2]}{\sum_q\exp[-J(q)/2]} .
+\]
+Under independent Gaussian errors and a uniform location prior, lower scores give larger weights. Unreliable timing drops out. The map retains the highest-weight cells until their combined mass reaches 95\%, then separates connected regions. It withholds the point if the leading region has less than 90\% mass, the fit conflicts, or the area is too large or clipped.
+\source{Example \quad \evidence{digital/geometry.py}{Grid solver}. Timing antennas sit 8 cm west of the midpoints. This explains the slight difference from midpoint-only calculations. The right-hand region covers eight 1 m$^2$ cells.}
+
+
+\hd{06}{Where does the system work well?}
+The simulator screened 29 layouts, then gave each finalist the same 10,800 new target positions. Each of 36 directions and three range bands contained 100 trials. Distance is measured from the midpoint between stations. The test injected independent Gaussian errors of $10\dd$ in phase and $20\ns$ in delay. It used a 3 m grid and a 96 m search radius.
+
+\textbf{Layout A} uses a 50 m baseline tilted $20.58\dd$ north of east, with both pairs facing north. \textbf{Layout B} uses a 60 m baseline tilted $64.43\dd$ and headings of $+35\dd$ and $-35\dd$. Several parameters changed together, so any difference cannot be attributed to rotation alone.
+
+\begin{center}
+\begin{tikzpicture}[x=.34cm,y=.61cm]
+\foreach \v [count=\i from 0] in {99,95,97,93,87,75,71,66,66,80,89,90,97,98,98,98,100,100,99,95,91,89,85,74,72,59,61,69,91,91,94,100,99,98,99,98}{\fill[sea!\v!rulecol] (\i,5.1) rectangle ++(.96,.71);\ifnum\v>89\relax \fill[white] (\i+.48,5.1+.355) circle (1.0pt);\fi}
+\node[left,font=\sffamily\footnotesize] at (-.25,5.455){5--25 m};
+\node[right,font=\sffamily\footnotesize\bfseries] at (36.35,5.455){22 / 36};
+\foreach \v [count=\i from 0] in {94,94,94,76,45,17,3,0,3,12,41,59,68,78,87,86,92,93,96,94,93,75,51,14,4,0,0,13,32,45,62,82,86,89,93,92}{\fill[sea!\v!rulecol] (\i,4.3) rectangle ++(.96,.71);\ifnum\v>89\relax \fill[white] (\i+.48,4.3+.355) circle (1.0pt);\fi}
+\node[left,font=\sffamily\footnotesize] at (-.25,4.654999999999999){25--50 m};
+\node[right,font=\sffamily\footnotesize\bfseries] at (36.35,4.654999999999999){10 / 36};
+\foreach \v [count=\i from 0] in {36,29,19,10,0,0,0,0,0,0,0,0,3,8,23,25,34,40,36,29,17,11,0,0,0,0,0,0,0,0,6,11,18,33,39,31}{\fill[sea!\v!rulecol] (\i,3.4999999999999996) rectangle ++(.96,.71);\ifnum\v>89\relax \fill[white] (\i+.48,3.4999999999999996+.355) circle (1.0pt);\fi}
+\node[left,font=\sffamily\footnotesize] at (-.25,3.8549999999999995){50--80 m};
+\node[right,font=\sffamily\footnotesize\bfseries] at (36.35,3.8549999999999995){0 / 36};
+\foreach \v [count=\i from 0] in {98,98,96,98,99,100,100,100,100,100,100,100,100,100,100,100,97,89,87,66,73,71,61,57,56,58,78,78,94,94,96,100,99,99,99,99}{\fill[sea!\v!rulecol] (\i,2.0999999999999996) rectangle ++(.96,.71);\ifnum\v>89\relax \fill[white] (\i+.48,2.0999999999999996+.355) circle (1.0pt);\fi}
+\node[left,font=\sffamily\footnotesize] at (-.25,2.4549999999999996){5--25 m};
+\node[right,font=\sffamily\footnotesize\bfseries] at (36.35,2.4549999999999996){25 / 36};
+\foreach \v [count=\i from 0] in {87,60,21,18,41,82,93,98,96,97,97,96,90,83,58,38,43,51,54,43,9,24,29,21,6,4,3,8,27,42,79,91,94,96,94,91}{\fill[sea!\v!rulecol] (\i,1.2999999999999996) rectangle ++(.96,.71);\ifnum\v>89\relax \fill[white] (\i+.48,1.2999999999999996+.355) circle (1.0pt);\fi}
+\node[left,font=\sffamily\footnotesize] at (-.25,1.6549999999999996){25--50 m};
+\node[right,font=\sffamily\footnotesize\bfseries] at (36.35,1.6549999999999996){12 / 36};
+\foreach \v [count=\i from 0] in {4,1,0,0,0,4,13,34,42,31,32,21,20,6,1,2,4,5,1,0,0,0,0,0,0,0,0,0,0,4,8,20,23,36,29,14}{\fill[sea!\v!rulecol] (\i,0.49999999999999956) rectangle ++(.96,.71);\ifnum\v>89\relax \fill[white] (\i+.48,0.49999999999999956+.355) circle (1.0pt);\fi}
+\node[left,font=\sffamily\footnotesize] at (-.25,0.8549999999999995){50--80 m};
+\node[right,font=\sffamily\footnotesize\bfseries] at (36.35,0.8549999999999995){0 / 36};
+\foreach \t/\y in {A/4.65,B/1.65}\node[text=sea,font=\sffamily\bfseries] at (-7.12,\y){\t};
+\foreach \x/\a in {0/N,9/E,18/S,27/W,36/N}{
+\draw[white,line width=.65pt] (\x,.44)--(\x,5.82);
+\node[above,font=\sffamily\footnotesize] at (\x,5.88){\a};
+\node[below,font=\sffamily\footnotesize] at (\x,.38){$\the\numexpr\x*10\relax\dd$};}
+\node[above,font=\sffamily\footnotesize] at (38.65,5.88){Usable};
+\foreach \v [count=\i from 0] in {0,20,40,60,80,100}
+{\fill[sea!\v!rulecol] (\i*5,-1.42)rectangle ++(1.45,.50);
+\node[anchor=west,font=\sffamily\footnotesize] at (\i*5+1.55,-1.17){\v\%};}
+\end{tikzpicture}
+\end{center}
+\capt{6}{Each tile is a $10\dd$ sector. Darker tiles indicate more attempts with a unique estimate within 10 m. A white dot marks a sector with at least 90 successes in 100 trials.}
+
+\subh{Count the withheld fixes too}
+{\tablefont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Layout and method & Within 10 m & Beyond 10 m & Withheld & Fix RMSE\\
+\midrule
+A \quad Phase only & 15.27\% & 11.06\% & 73.68\% & 13.65 m\\
+A \quad Phase and timing & \hi{52.63\%} & 5.94\% & 41.43\% & 7.11 m\\
+B \quad Phase only & 22.38\% & 3.38\% & 74.24\% & 7.86 m\\
+B \quad Phase and timing & \hi{52.40\%} & 3.94\% & 43.66\% & 6.10 m\\
+\bottomrule
+\end{tabular*}\par}
+The first three percentages count every attempt. Root mean square error (RMSE) squares the position errors, averages them and takes a square root. It includes only issued fixes, so a small RMSE can coexist with frequent refusals. In layout A the hybrid algorithm issued 642 positions more than 10 m from truth. Its nominal 95\% region contained the grid cell nearest truth on 92.3\% of attempts. The model was slightly overconfident.
+
+\focus{Range dominates the result}{Layout A succeeded on 87.9\% of near attempts, 57.3\% of middle attempts and 12.7\% of distant attempts. Far away, the two bearings become almost parallel. Neither layout met the goal of making 90\% of sectors usable.}
+\source{Data \quad \evidence{results/full/m1/validation.csv}{Validation} \quad / \quad \evidence{results/full/m1/sectors.csv}{Direction sectors} \quad / \quad \evidence{results/full/m1/screen.csv}{Layout screen}. These tests begin with noisy phase and timing measurements. They do not include packet loss or radio decoding failures.}
+
+\hd{07}{Why a valid packet can still mislead us}
+\textbf{Multipath} means that several copies of one transmission reach the antenna by different routes. A wall can reflect a delayed copy from another direction. The receiver sees their sum. If the direct route is blocked, the sole remaining path may look exceptionally clean.
+
+\begin{center}
+\begin{tikzpicture}
+\draw[ink,line width=2pt] (1,2.45)--(7.05,2.45);
+\node[above] at (4,2.5){Reflecting wall};
+\draw[arr,amber,line width=1.15pt] (.65,.27)--(4,2.42)--(7.35,.27);
+\draw[arr,blue,dashed,line width=.9pt] (.65,.27)--(7.35,.27);
+\fill[ink] (.65,.27) circle(3pt)node[below=3pt]{Target};
+\fill[ink] (7.35,.27) circle(3pt)node[below=3pt]{RX};
+\fill[muted] (3.84,-.05) rectangle (4.16,1.1);
+\node[below,font=\sffamily\footnotesize] at (4,-.13){Obstacle};
+\node[text=amber,anchor=west] at (8.75,2.25){Delayed copy only};
+\draw[axis] (8.9,.27)--(15.75,.27) node[below left]{Delay};
+\draw[blue,dashed,thick] (10.1,.27)--(10.1,1.68);
+\draw[amber,line width=1.4pt] (14.15,.27)--(14.15,1.68);
+\draw[<->,muted] (10.15,1.04)--(14.1,1.04)node[midway,above]{300 ns};
+\node[below,font=\sffamily\footnotesize] at (10.1,.27){Expected};
+\end{tikzpicture}
+\end{center}
+\capt{7}{A detour of about 90 m delays a signal by 300 ns. The diagram exaggerates the separation for clarity. A narrowband receiver can have difficulty distinguishing nearby copies.}
+
+\subh{How the receiver estimates arrival time}
+The station filters the 2 million complex samples per second on each channel down to 250,000. It compensates carrier frequency offset, multiplies by a reference chirp to flatten the frequency sweep, then uses a Fourier transform to read each symbol. After the CRC passes, the decoder reconstructs the packet and adjusts its fractional delay and sampling-rate mismatch to fit the received signal.
+
+One output sample spans $4\us$. Fitting a known waveform can locate a single peak between samples. But the reciprocal bandwidth, $1/(125\,\mathrm{kHz})=8\us$, gives a rough scale for separating paths. Two overlapping copies can move a single fitted peak without creating a visible second one.
+
+\subh{What happened in the waveform stress test?}
+{\tablefont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrl@{}}
+\toprule
+Signal condition & Extra delay & Quality passes & Fitted error range\\
+\midrule
+Direct signal only & None & 3/3 & $+0.4$ to $+1.2$ ns\\
+Direct plus weak echo & 100 ns & 3/3 & $-25.9$ to $+20.7$ ns\\
+Direct plus strong echo & 300 ns & 3/3 & $-119.0$ to $+136.2$ ns\\
+Blocked direct path & 300 ns & 3/3 & $+304.8$ to $+306.1$ ns\\
+Direct plus stronger late echo & 18 $\mu$s & 0/3 & $+17.3$ to $+18.5$ $\mu$s\\
+\bottomrule
+\end{tabular*}\par}
+These are 15 selected trials out of 27. The waveform tests check the template fit, nearby peaks, phase stability and agreement between channels. A pass precedes any geometry check. A 305 ns error alone represents about 91 m of apparent path difference. For equal headings and a 50 m baseline, the true path difference cannot exceed 50 m. That bound can catch extreme failures. Smaller biases can survive and make the wrong intersection look convincing.
+
+\source{Evidence \quad \evidence{results/full/m4/multipath.csv}{All 27 trials}. The transmitter and receiver share a software waveform model. Independent radio compatibility remains unverified. For LoRa timing under obstruction see [2] on page 9.}
+
+
+\hd{08}{Will eight packets give a better answer?}
+This supplementary experiment asks whether a stationary target can benefit from repeated transmissions. With independent noise, overestimates and underestimates tend to cancel. If a reflection shifts every measurement the same way, the average can converge on the wrong value.
+
+\subh{The part that averaging cannot remove}
+Let $\rho$ be the fraction of the error variance shared by every packet in a group. The remaining fraction $1-\rho$ varies independently. If the standard deviation for one reading is $\sigma$, the standard deviation of the mean of $K$ readings is
+\[
+ \sigma_{\rm mean}=\sigma\sqrt{\rho+\frac{1-\rho}{K}}.
+\]
+For eight packets with $20\ns$ single-packet uncertainty, independent errors give $7.07\ns$. If 75\% of the variance is shared, the correct uncertainty is still $17.68\ns$.
+
+\begin{center}
+\begin{tikzpicture}[x=.83cm,y=.17cm]
+\foreach \y in {0,5,10,15,20}{\draw[rulecol] (1,\y)--(15.9,\y);\node[left] at (.92,\y){\y};}
+\foreach \x in {1,2,4,8,12,16}\node[below] at (\x,-.1){\x};
+\draw[sea,very thick] plot[domain=1:16,samples=70] (\x,{20/sqrt(\x)});
+\draw[amber,very thick] plot[domain=1:16,samples=70] (\x,{20*sqrt(.75+.25/\x)});
+\draw[muted,dashed] (8,0)--(8,20);
+\fill[sea](8,7.07)circle(2.6pt);
+\fill[amber](8,17.68)circle(2.6pt);
+\node[anchor=west,text=amber,fill=white,inner sep=1.5pt] at (8.35,14.9){75\% shared};
+\node[anchor=west,text=sea,fill=white,inner sep=1.5pt] at (8.35,8.1){Independent};
+\node[rotate=90] at (-.34,10){Uncertainty (ns)};
+\node[below] at (8.5,-2.65){Packets averaged};
+\end{tikzpicture}
+\end{center}
+\capt{8}{The curves follow the model above. Under shared error, even infinitely many packets leave a floor of $20\sqrt{0.75}=17.32$ ns.}
+
+\subh{What the position solver actually did}
+We repeated layout A on 1,296 new positions, using a 1 m grid and the same single-reading noise levels as page 6. Each group received independent Gaussian noise plus a common random bias in each measurement. The solver averaged phase on a circle and delay arithmetically. Coverage counts how often the nominal 95\% area included the grid cell nearest truth.
+
+{\tablefont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Error model & Estimator & Within 10 m & Beyond 10 m & Coverage\\
+\midrule
+Independent & One packet & 53.32\% & 5.48\% & 94.68\%\\
+Independent & Eight packets & \hi{76.77\%} & 2.08\% & 93.44\%\\
+75\% shared & One packet & 53.24\% & 5.79\% & 94.44\%\\
+75\% shared & Eight, assume independent & 58.72\% & 10.03\% & 38.58\%\\
+75\% shared & Eight, use known $\rho$ & 57.48\% & \hi{5.09\%} & 95.06\%\\
+\bottomrule
+\end{tabular*}\par}
+Using the known shared fraction reduced large errors from 130 to 66, while withholding 80 more fixes. The next challenge is to estimate that fraction on separate calibration data. A persistent bias is only a simplified model of multipath. The live solver still processes individual packets.
+\source{Supplement \quad \href{\repo/blob/main/docs/report/burst_study.py}{Study code} and \href{\repo/blob/main/docs/report/burst_study.csv}{counts}. Seeds 31927 and 31928. Each case uses the same positions. The field value of $\rho$ is unknown. The first two percentages use all attempts.}
+
+\hd{09}{What should we try next?}
+\focus{First choice}{Keep both stations and the current packet format. Compare the single-packet solver with a stationary multi-packet solver that allows a shared bias and preserves separate regions. Page 8 shows why these two changes belong together.}
+
+\subh{1 \quad Learn how much confidence to place in a burst}
+Test groups of 1, 2, 4, 8 and 16 packets. Use surveyed training positions to separate within-group variation from errors that persist across the whole group. Hold out complete positions and sessions, so the same reflection cannot appear on both sides of the evaluation. A small spread within a group alone cannot reveal a shared bias.
+
+\textbf{Decision rule.} Prefer a method that increases the fraction within 10 m without increasing large-error fixes. Also report coverage, area, withholding and waiting time. Enlarging every region could improve coverage while making the map less useful.
+
+\subh{2 \quad Give suspicious timing less influence}
+Compare the current squared-error score with the optional robust timing score already in the grid code. A very large timing mismatch then has less power to overturn two consistent phase measurements. Add a third comparison that allows either a clean path or a biased path. Keep both map regions if the evidence is close.
+
+\textbf{Hard test.} Inject a short echo that biases phase and delay together. Also try a clean reflected path with no direct signal. A robust score alone cannot identify a perfectly consistent wrong path. Test how often each method confidently selects the wrong side.
+
+\subh{3 \quad Compare beacons and geometry fairly}
+At equal total reference airtime, compare each beacon alone, pairs and three together. In the current diverse-path stress test, two references supplied 37.7 valid predictions out of 50 on average and three supplied 48.4. B1 was deliberately impaired. B2 alone reached 50. Rotate which beacon fails and measure the downstream position error before recommending a count.
+
+Hold station separation fixed while varying only the baseline inclination, then only the headings. Rank layouts by their weakest sectors as well as their average. If ambiguity persists, simulate frequency diversity with channel-specific phase and timing offsets [3]. Moving-target tracking [4] can wait until the stationary map is trustworthy.
+
+\subh{Further reading}
+{\small\raggedright
+[1] X. Li, Y. Xing and Z. Zhang (2021). \href{https://doi.org/10.1155/2021/5512395}{A Hybrid AOA and TDOA-Based Localization Method Using Only Two Stations}. A comparison for the two-station geometry.\par
+[2] J. Pospisil, R. Fujdiak and K. Mikhaylov (2020). \href{https://doi.org/10.3390/s20195464}{Investigation of the Performance of TDoA-Based Localization Over LoRaWAN in Theory and Practice}. Timing and propagation errors.\par
+[3] A. Bansal et al. (2021). \href{https://www.witechlab.com/papers/owll-ipsn2021.pdf}{OwLL: Accurate LoRa Localization using the TV Whitespaces}. A wider-band approach with different receiver assumptions.\par
+[4] M. Aernouts et al. (2020). \href{https://doi.org/10.1109/PLANS46316.2020.9110172}{Combining TDoA and AoA with a Particle Filter in an Outdoor LoRaWAN Network}. A later comparison for tracking.\par}
+\source{Next discussion \quad How much additional waiting time is acceptable if it prevents a wrong fix? See \evidence{results/full/m1/beacon_comparison.csv}{reference trials} and the \evidence{docs/LoRa_Field_Plan.md}{field plan}.}
+\end{document}

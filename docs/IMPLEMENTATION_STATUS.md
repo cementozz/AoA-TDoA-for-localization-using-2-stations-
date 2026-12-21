@@ -68,3 +68,8 @@ Start by verifying the current tree with python run_digital.py --resume. The hig
 ### Clean-checkout recovery test
 
 The [M6 release](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commit/df14a07fea8165fb484c696df15c23467352427d) contains 137 versioned files. A fresh export of its tree verified all seven saved receipts. The profile initializer produced a local example, the offline map opened from its generated file in browser testing, and the station CLI loaded. In a separate disposable checkout, an intentionally failing baseline assertion stopped the smoke run at M0 with 1 failed and 12 passed. No M1 receipt was produced. Restoring the unmodified test and running python run_digital.py --preset smoke --until 1 --resume passed M0 and M1. The injected test was never included in the repository.
+
+## 21 December 2026 · System report and follow-up study
+
+- Added [the nine-page LaTeX report](docs/report/LoRa_Localization.tex) with eight vector figures. Compile twice using pdfLaTeX. Checked the nine rendered pages, links, numbers and all seven saved gate receipts. No changes to station software.
+- Ran python -m docs.report.burst_study from the root. [Five cases](docs/report/burst_study.csv) each used 1,296 positions with a 1 m grid. With 75% shared simulated variance, accounting for correlation cut errors beyond 10 m from 130 to 66 while withholding 80 additional fixes. The true shared fraction is unknown in the field. Next estimate it on separate training sessions.

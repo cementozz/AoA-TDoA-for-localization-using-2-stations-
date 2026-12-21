@@ -30,3 +30,5 @@ The [measurement campaign](results/full/m1/validation.csv), [LoRa IQ fit](result
 ## Project history
 
 This public backup holds source, synthetic results, build instructions, tests and a technical log. Keep local keys, survey coordinates, actual runs and hardware serial numbers private. The generated RUN.md updates at each gate. AGENTS.md directs subsequent Codex work to update PROGRESS.md and verify a push to this repository at every checkpoint. Running the tests alone makes no external changes.
+
+[System report in LaTeX](docs/report/LoRa_Localization.tex) · [Supplementary simulation](docs/report/burst_study.py)
