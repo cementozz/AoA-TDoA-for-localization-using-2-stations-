@@ -22,3 +22,6 @@ __pycache__/
 .env*
 *.key
 *.pem
+/results/smoke/
+*.tmp
+prebuilt/
