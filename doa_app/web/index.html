@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1419">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="DoA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DoA Remote</title>
+<style>
+:root {
+  --bg: #0f1419; --card: #182029; --card2: #1f2933; --line: #2b3742;
+  --fg: #e6edf3; --muted: #8b9bab; --accent: #3fa7ff;
+  --good: #2ecc71; --fair: #f0ad2c; --bad: #ff5a5a; --busy: #3fa7ff;
+  --r: 16px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { padding: 12px 14px calc(96px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 12px; }
+header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+header h1 span { color: var(--muted); font-weight: 500; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+  background: var(--card2); font-size: 13px; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
+.dot.off { background: var(--bad); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+.hero { text-align: center; padding: 16px 14px 8px; }
+.angle { font-size: 72px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.angle small { font-size: 40px; vertical-align: top; }
+.sub { color: var(--muted); margin-top: 6px; font-size: 14px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .6px; margin-top: 8px; }
+.q-good { color: var(--good); } .q-fair { color: var(--fair); } .q-unreliable { color: var(--bad); } .q-none { color: var(--muted); }
+.b-good { background: rgba(46,204,113,.15); color: var(--good); }
+.b-fair { background: rgba(240,173,44,.15); color: var(--fair); }
+.b-unreliable { background: rgba(255,90,90,.15); color: var(--bad); }
+.b-none { background: var(--card2); color: var(--muted); }
+.warn { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; text-align: left; }
+.warn.w { background: rgba(240,173,44,.12); color: #ffd27a; }
+.warn.e { background: rgba(255,90,90,.12); color: #ff9c9c; }
+.warn.i { background: rgba(63,167,255,.12); color: #9ccfff; }
+#compass { width: 100%; max-width: 340px; display: block; margin: 4px auto 0; }
+.cands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.cand { background: var(--card2); border-radius: 12px; padding: 10px; text-align: center; }
+.cand .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cand .l { font-size: 12px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: var(--card2); border-radius: 12px; padding: 10px 12px; }
+.stat .l { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+button { font: inherit; border: 0; border-radius: 14px; padding: 14px; font-weight: 700; color: #fff;
+  background: var(--card2); cursor: pointer; transition: transform .05s, opacity .2s; }
+button:active { transform: scale(.97); }
+button:disabled { opacity: .4; }
+.btn-start { background: var(--good); color: #062b14; }
+.btn-stop { background: var(--bad); }
+.btn-cal { background: var(--accent); color: #04223d; }
+.btn-ghost { background: var(--card2); color: var(--fg); font-weight: 600; padding: 11px; }
+.row { display: flex; gap: 10px; align-items: center; }
+.row > * { flex: 1; }
+.stepper { display: flex; align-items: center; background: var(--card2); border-radius: 14px; overflow: hidden; }
+.stepper button { background: transparent; padding: 12px 16px; font-size: 20px; color: var(--fg); border-radius: 0; }
+.stepper .val { flex: 1; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.progress { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; margin: 12px 0 4px; }
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.caltext { font-size: 14px; margin-bottom: 12px; }
+.seg { display: flex; background: var(--card2); border-radius: 12px; padding: 3px; }
+.seg button { flex: 1; background: transparent; color: var(--muted); padding: 9px; font-weight: 600; border-radius: 10px; }
+.seg button.sel { background: var(--line); color: var(--fg); }
+input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
+label.f { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+#chart { width: 100%; height: 160px; display: block; }
+details summary { cursor: pointer; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
+#log { font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap; margin-top: 10px; max-height: 240px; overflow: auto; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(15,20,25,.92); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+.bar .in { max-width: 560px; margin: 0 auto; display: flex; gap: 10px; }
+.bar button { flex: 1; font-size: 16px; }
+#toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+  background: #26323d; color: var(--fg); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0;
+  transition: all .25s; pointer-events: none; max-width: 90vw; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.err { background: #5a1f1f; }
+.offline { text-align: center; padding: 40px 16px; color: var(--muted); }
+.hide { display: none !important; }
+/* ---- test guide ---- */
+#gcard { border-width: 2px; }
+#gcard.a-move { border-color: var(--fair); }
+#gcard.a-wait { border-color: var(--accent); }
+#gcard.a-done { border-color: var(--good); }
+#gcard.a-start { border-color: var(--muted); }
+.gtag { display: inline-block; flex: 0 0 auto !important; font-size: 12px; font-weight: 800; letter-spacing: 1px; padding: 3px 10px;
+  border-radius: 99px; text-transform: uppercase; }
+.a-move .gtag { background: rgba(240,173,44,.18); color: var(--fair); }
+.a-wait .gtag { background: rgba(63,167,255,.18); color: var(--accent); }
+.a-done .gtag { background: rgba(46,204,113,.18); color: var(--good); }
+.a-start .gtag { background: var(--card2); color: var(--muted); }
+.gtitle { font-size: 24px; font-weight: 800; margin: 8px 0 4px; line-height: 1.2; }
+.a-move .gtitle { color: #ffd27a; }
+.gtarget { font-size: 56px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 6px 0 0; }
+.gwhere { text-align: center; color: var(--fg); font-size: 15px; margin-bottom: 6px; }
+.gdetail { color: var(--muted); font-size: 14px; }
+.gnote { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: var(--card2); font-size: 14px; }
+#gmap { width: 100%; max-width: 320px; display: block; margin: 4px auto 0; }
+.btn-place { background: var(--fair); color: #2b1d00; font-size: 18px; width: 100%; margin-top: 12px; padding: 18px; }
+table.res { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 10px; }
+table.res th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+table.res td { text-align: right; padding: 5px 6px; border-bottom: 1px solid #222c36; }
+table.res th:first-child, table.res td:first-child { text-align: left; }
+.e-good { color: var(--good); } .e-fair { color: var(--fair); } .e-bad { color: var(--bad); }
+.sumgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+.chk { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
+.chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+input.txt { width: 100%; font: inherit; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--fg); }
+</style>
+</head>
+<body>
+<header>
+  <h1>DoA <span>Remote</span></h1>
+  <div class="pill"><span class="dot" id="dot"></span><span id="conn">connecting…</span></div>
+</header>
+
+<div id="nokey" class="card hide">
+  <h2 id="nokeytitle">Access key needed</h2>
+  <div class="caltext">Type the key shown in the <b>Phone remote</b> box of the DoA window on the PC
+    (the part after <b>?k=</b> in the link).</div>
+  <input id="keyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+         placeholder="e.g. 0mEeurPr"
+         style="width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--fg)">
+  <button class="btn-cal" id="keybtn" style="width:100%;margin-top:10px">Connect</button>
+  <div class="sub" style="margin-top:10px">The key is remembered. On iPhone the Home-screen app keeps
+    its own memory, so you may need to enter it once there too.</div>
+</div>
+
+<main id="main">
+  <section class="card hide" id="gcard">
+    <div class="row" style="justify-content:space-between">
+      <span class="gtag" id="gtag">move</span>
+      <span class="sub" id="gstep" style="margin:0;flex:0 0 auto">Step 1 of 10</span>
+    </div>
+    <div class="gtitle" id="gtitle">--</div>
+    <div class="gtarget" id="gtarget"></div>
+    <div class="gwhere" id="gwhere"></div>
+    <svg id="gmap" viewBox="-160 -150 320 175" aria-label="transmitter positions"></svg>
+    <div class="gdetail" id="gdetail"></div>
+    <div class="progress hide" id="gprog"><div></div></div>
+    <div id="gstall" class="warn e hide"></div>
+    <div class="gnote hide" id="gnote"></div>
+    <button class="btn-place hide" id="gnext">✓ It's in place</button>
+    <div class="sumgrid hide" id="gsum"></div>
+    <div class="sub hide" id="gfile" style="word-break:break-all"></div>
+    <table class="res hide" id="gres"><thead><tr><th>True</th><th>Measured</th><th>Error</th><th>±</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:12px">
+      <button class="btn-ghost" id="gredo">↺ Redo</button>
+      <button class="btn-ghost" id="gskip">Skip</button>
+      <button class="btn-ghost" id="gstop">End test</button>
+    </div>
+  </section>
+
+  <section class="card hero">
+    <div class="angle" id="angle">---</div>
+    <div class="sub" id="sub">Receiver stopped</div>
+    <span class="badge b-none" id="badge">no data</span>
+    <div id="warn" class="warn hide"></div>
+    <svg id="compass" viewBox="-170 -170 340 340" aria-label="direction display"></svg>
+    <div class="cands">
+      <div class="cand"><div class="l">① front candidate</div><div class="v" id="c1">--</div></div>
+      <div class="cand"><div class="l">② back candidate</div><div class="v" id="c2">--</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Signal</h2>
+    <div class="grid">
+      <div class="stat"><div class="l">SNR</div><div class="v" id="snr">--</div></div>
+      <div class="stat"><div class="l">Coherence</div><div class="v" id="coh">--</div></div>
+      <div class="stat"><div class="l">Packets received</div><div class="v" id="pk">--</div></div>
+      <div class="stat"><div class="l">Last packet</div><div class="v" id="age">--</div></div>
+    </div>
+  </section>
+
+  <section class="card" id="calcard">
+    <h2>Calibration</h2>
+    <div class="caltext" id="caltext">--</div>
+    <div class="progress hide" id="calprog"><div></div></div>
+    <label class="f">Transmitter position during calibration</label>
+    <div class="row">
+      <div class="stepper">
+        <button id="refm" aria-label="minus 5 degrees">−</button>
+        <div class="val" id="ref">0°</div>
+        <button id="refp" aria-label="plus 5 degrees">+</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-cal" id="btncal">Calibrate</button>
+      <button class="btn-ghost hide" id="btncancel">Cancel</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-ghost" id="btnconfirm">Keep saved</button>
+      <button class="btn-ghost" id="btnclear">Clear</button>
+    </div>
+  </section>
+
+  <section class="card" id="gsetup">
+    <h2>Guided accuracy test</h2>
+    <div class="caltext">Tells you when to <b style="color:var(--fair)">move</b> the transmitter and when to
+      <b style="color:var(--accent)">wait</b>. Calibrates at 0°, measures every angle, checks 0° again at the end,
+      and saves a CSV file on the PC.</div>
+    <label class="f" style="margin-top:0">Angle step</label>
+    <div class="seg" id="gstepseg"><button data-v="5">5°</button><button data-v="10">10°</button><button data-v="15">15°</button><button data-v="30">30°</button></div>
+    <label class="f">Up to</label>
+    <div class="seg" id="gmaxseg"><button data-v="30">±30°</button><button data-v="45">±45°</button><button data-v="60">±60°</button><button data-v="90">±90°</button></div>
+    <div class="grid" style="margin-top:4px">
+      <div><label class="f">Packets per angle</label>
+        <div class="stepper"><button id="gpm">−</button><div class="val" id="gpk">10</div><button id="gpp">+</button></div></div>
+      <div><label class="f">Step-back time</label>
+        <div class="stepper"><button id="gsm">−</button><div class="val" id="gst">5 s</div><button id="gsp">+</button></div></div>
+    </div>
+    <label class="f">Distance transmitter ↔ array centre</label>
+    <div class="stepper"><button id="gdm">−</button><div class="val" id="gdist">2.0 m</div><button id="gdp">+</button></div>
+    <label class="f">Name of this run (saved in the file)</label>
+    <input class="txt" id="glabel" maxlength="60" placeholder="e.g. lab, with absorbers">
+    <label class="chk"><input type="checkbox" id="gvoice" checked> Speak the instructions (turn the volume up)</label>
+    <div class="sub" id="gplan" style="margin-top:8px"></div>
+    <button class="btn-cal" id="gstart" style="width:100%;margin-top:12px">Start guided test</button>
+  </section>
+
+  <section class="card">
+    <h2>Angle history (2 min)</h2>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <section class="card">
+    <h2>Settings</h2>
+    <label class="f" style="margin-top:0">Receiver</label>
+    <div class="seg" id="srcseg">
+      <button data-v="rspduo">RSPduo</button>
+      <button data-v="simulator">Simulator</button>
+    </div>
+    <div id="simbox" class="hide">
+      <label class="f">Simulated transmitter angle: <b id="simv">0°</b></label>
+      <input type="range" id="sim" min="-90" max="90" step="1">
+    </div>
+    <label class="f">Average over</label>
+    <div class="stepper">
+      <button id="avgm">−</button><div class="val" id="avg">5 packets</div><button id="avgp">+</button>
+    </div>
+    <div class="sub" id="dev" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card">
+    <details><summary>Event log</summary><div id="log"></div></details>
+  </section>
+</main>
+
+<div class="bar"><div class="in">
+  <button class="btn-start" id="btnrun">Start</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ---------- access key (from ?k=..., remembered on this phone) ----------
+const params = new URLSearchParams(location.search);
+let KEY = params.get("k");
+try { if (KEY) localStorage.setItem("doa_key", KEY); else KEY = localStorage.getItem("doa_key"); } catch (e) {}
+// Keep the key in the address bar: "Add to Home Screen" then stores it in the icon's link.
+if (KEY && params.get("k") !== KEY) history.replaceState(null, "", "/?k=" + encodeURIComponent(KEY));
+function askKey(wrong) {
+  document.getElementById("nokey").classList.remove("hide");
+  document.getElementById("main").classList.add("hide");
+  document.querySelector(".bar").classList.add("hide");
+  document.getElementById("nokeytitle").textContent = wrong ? "Wrong access key" : "Access key needed";
+}
+function useKey() {
+  const k = document.getElementById("keyin").value.trim().replace(/^.*[?&]k=/, "");
+  if (!k) return;
+  try { localStorage.setItem("doa_key", k); } catch (e) {}
+  location.replace("/?k=" + encodeURIComponent(k));
+}
+document.getElementById("keybtn").onclick = useKey;
+document.getElementById("keyin").onkeydown = e => { if (e.key === "Enter") useKey(); };
+if (!KEY) askKey(false);
+
+const $ = id => document.getElementById(id);
+let S = null, busy = false, refDeg = 0, simDragging = false, failCount = 0;
+try { refDeg = +(localStorage.getItem("doa_ref") || 0); } catch (e) {}
+
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = "show" + (err ? " err" : "");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "", 2600);
+}
+function fmt(a, d = 1) { return a == null ? "--" : (a >= 0 ? "+" : "−") + Math.abs(a).toFixed(d) + "°"; }
+function ago(s) { if (s == null) return "--"; if (s < 1) return "now"; if (s < 60) return s.toFixed(0) + " s ago"; return (s / 60).toFixed(0) + " min ago"; }
+
+async function cmd(c, value) {
+  if (busy) return; busy = true; setBusy(true);
+  try {
+    const r = await fetch("/api/cmd", { method: "POST", headers: { "Content-Type": "application/json", "X-DoA-Key": KEY },
+                                        body: JSON.stringify({ cmd: c, value }) });
+    const j = await r.json();
+    if (j.ok) toast(j.message || "ok"); else toast(j.error || "failed", true);
+    if (j.ok && navigator.vibrate) navigator.vibrate(30);
+  } catch (e) { toast("PC not reachable", true); }
+  busy = false; setBusy(false); poll(true);
+}
+function setBusy(b) { ["btnrun", "btncal", "btncancel", "btnconfirm", "btnclear", "gnext", "gredo", "gskip", "gstop", "gstart"].forEach(i => $(i).disabled = b); }
+
+// ---------- compass (SVG) ----------
+const NS = "http://www.w3.org/2000/svg";
+const R = 130;
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+function pt(r, deg) { const t = deg * Math.PI / 180; return [r * Math.sin(t), -r * Math.cos(t)]; }
+const svg = $("compass");
+(function drawStatic() {
+  el("path", { d: `M ${-R} 0 A ${R} ${R} 0 0 1 ${R} 0 Z`, fill: "rgba(63,167,255,.08)" });
+  el("path", { d: `M ${-R} 0 A ${R} ${R} 0 0 0 ${R} 0 Z`, fill: "rgba(139,155,171,.05)" });
+  // reliable zone +/-60 deg (front)
+  const a = pt(R, -60), b = pt(R, 60);
+  el("path", { d: `M 0 0 L ${a[0]} ${a[1]} A ${R} ${R} 0 0 1 ${b[0]} ${b[1]} Z`, fill: "rgba(46,204,113,.07)" });
+  el("circle", { r: R, fill: "none", stroke: "#3a4754", "stroke-width": 1.5 });
+  [0.33, 0.66].forEach(f => el("circle", { r: R * f, fill: "none", stroke: "#2b3742", "stroke-dasharray": "2 4" }));
+  for (let d = -180; d < 180; d += 15) {
+    const maj = d % 30 === 0, p1 = pt(R - (maj ? 10 : 5), d), p2 = pt(R, d);
+    el("line", { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: "#5a6977", "stroke-width": maj ? 1.5 : 1 });
+    if (maj) { const q = pt(R + 17, d); const t = el("text", { x: q[0], y: q[1] + 4, "text-anchor": "middle", fill: "#8b9bab", "font-size": 11 });
+               t.textContent = d === -180 ? "180" : (d > 0 ? "+" + d : d); }
+  }
+  el("line", { x1: -R, y1: 0, x2: R, y2: 0, stroke: "#3a4754", "stroke-dasharray": "4 4" });
+  const f = el("text", { x: 0, y: -R * 0.5, "text-anchor": "middle", fill: "#5f7387", "font-size": 12, "font-weight": 600 }); f.textContent = "FRONT";
+  const bk = el("text", { x: 0, y: R * 0.5 + 10, "text-anchor": "middle", fill: "#4a5866", "font-size": 12, "font-weight": 600 }); bk.textContent = "BACK";
+  el("line", { x1: -26, y1: 0, x2: 26, y2: 0, stroke: "#c9d4de", "stroke-width": 3 });
+  [[-26, "ANT 1"], [26, "ANT 2"]].forEach(([x, l]) => {
+    el("circle", { cx: x, cy: 0, r: 5, fill: "#f08c2a" });
+    const t = el("text", { x: x, y: 18, "text-anchor": "middle", fill: "#c9d4de", "font-size": 10 }); t.textContent = l;
+  });
+})();
+const gTrail = el("g", {}), gNeedle = el("g", {});
+function drawNeedles(angle, quality, trail) {
+  gTrail.innerHTML = ""; gNeedle.innerHTML = "";
+  (trail || []).forEach((a, i, arr) => {
+    const p = pt(R * 0.9, a); el("circle", { cx: p[0], cy: p[1], r: 3, fill: "#3fa7ff", opacity: 0.1 + 0.6 * i / arr.length }, gTrail);
+  });
+  if (angle == null) return;
+  const col = { good: "#2ecc71", fair: "#f0ad2c", unreliable: "#ff5a5a" }[quality] || "#8b9bab";
+  const f = pt(R * 0.95, angle), b = pt(R * 0.95, 180 - angle);
+  el("line", { x1: 0, y1: 0, x2: b[0], y2: b[1], stroke: col, "stroke-width": 3, "stroke-dasharray": "7 6", "stroke-linecap": "round", opacity: .6 }, gNeedle);
+  el("line", { x1: 0, y1: 0, x2: f[0], y2: f[1], stroke: col, "stroke-width": 5, "stroke-linecap": "round" }, gNeedle);
+  el("circle", { r: 7, fill: col }, gNeedle);
+  [[angle, "1"], [180 - angle, "2"]].forEach(([a, tag]) => {
+    const q = pt(R * 0.7, a);
+    el("circle", { cx: q[0], cy: q[1], r: 10, fill: "#0f1419", stroke: col, "stroke-width": 2 }, gNeedle);
+    const t = el("text", { x: q[0], y: q[1] + 4, "text-anchor": "middle", fill: col, "font-size": 11, "font-weight": 700 }, gNeedle); t.textContent = tag;
+  });
+}
+
+// ---------- history chart (canvas) ----------
+function drawChart(hist) {
+  const c = $("chart"), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const L = 34, T = 6, W = w - L - 6, H = h - T - 18, span = 120;
+  const X = t => L + W * (1 + t / span), Y = a => T + H * (90 - a) / 180;
+  g.font = "11px system-ui"; g.fillStyle = "#8b9bab"; g.textAlign = "right";
+  [-90, -60, -30, 0, 30, 60, 90].forEach(a => {
+    g.strokeStyle = a === 0 ? "#3a4754" : "#232d37"; g.beginPath(); g.moveTo(L, Y(a)); g.lineTo(L + W, Y(a)); g.stroke();
+    g.fillText(a, L - 6, Y(a) + 4);
+  });
+  [-120, -90, -60, -30, 0].forEach(t => { g.textAlign = t === 0 ? "right" : "center"; g.fillText(t === 0 ? "now" : t + "s", X(t), h - 3); });
+  if (!hist || !hist.length) return;
+  g.fillStyle = "rgba(139,155,171,.7)";
+  hist.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[2]), 2.5, 0, 7); g.fill(); });
+  g.strokeStyle = "#2ecc71"; g.lineWidth = 2; g.beginPath();
+  hist.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+}
+
+// ---------- render ----------
+function render(s) {
+  S = s;
+  const e = s.est, run = s.running;
+  $("dot").className = "dot on"; $("conn").textContent = run ? "running" : "connected";
+  // run button
+  const br = $("btnrun"); br.textContent = run ? "Stop" : "Start"; br.className = run ? "btn-stop" : "btn-start";
+  // hero
+  const q = e ? e.quality : "none";
+  if (e) {
+    $("angle").innerHTML = (e.angle_deg >= 0 ? "+" : "−") + Math.abs(e.angle_deg).toFixed(1) + "<small>°</small>";
+    $("sub").textContent = `±${e.spread_deg.toFixed(0)}° · average of ${e.n_used}/${e.n_window} packets · newest ${fmt(e.angle_inst_deg, 0)}`;
+  } else {
+    $("angle").textContent = "---";
+    $("sub").textContent = run ? "Waiting for packets from the transmitter…" : "Receiver stopped — press Start";
+  }
+  $("angle").className = "angle q-" + (s.cal.level === "ok" || !e ? q : "fair");
+  const badge = $("badge");
+  badge.className = "badge b-" + q;
+  badge.textContent = { good: "steady", fair: "noisy", unreliable: "unreliable", none: run ? "listening" : "idle" }[q];
+  // warnings (most important first)
+  let w = null, wc = "w";
+  if (run && s.cal.level === "warn") w = s.cal.text;
+  else if (run && s.cal.level === "none") { w = "Not calibrated — put the transmitter at 0° and press Calibrate."; }
+  if (e && e.quality === "unreliable") { w = "UNRELIABLE — the packets disagree. Strong reflections: people moving or metal nearby. Raise the antennas and clear the path."; wc = "e"; }
+  else if (e && e.endfire && !w) w = "Near ±90° (end-fire): low accuracy. Reliable range is about ±60°.";
+  if (s.cal.busy) { w = s.cal.text; wc = "i"; }
+  const wd = $("warn"); wd.className = "warn " + wc + (w ? "" : " hide"); wd.textContent = w || "";
+  // compass
+  const trail = s.history.slice(-25).map(p => p[1]);
+  drawNeedles(e ? e.angle_deg : null, q, trail);
+  $("c1").textContent = e ? fmt(e.candidates_deg[0]) : "--";
+  $("c2").textContent = e ? fmt(e.candidates_deg[1]) : "--";
+  // signal
+  $("snr").textContent = e ? e.snr_db.toFixed(1) + " dB" : "--";
+  $("coh").textContent = e ? e.coherence.toFixed(3) : "--";
+  $("pk").textContent = run ? s.packets : "--";
+  $("age").textContent = run ? ago(s.last_packet_age_s) : "--";
+  // calibration
+  const col = { ok: "var(--good)", warn: "var(--fair)", none: "var(--bad)", busy: "var(--busy)" }[s.cal.level];
+  $("caltext").textContent = s.cal.text; $("caltext").style.color = col;
+  $("calprog").classList.toggle("hide", !s.cal.busy);
+  $("calprog").firstElementChild.style.width = ((s.cal.progress || 0) * 100).toFixed(0) + "%";
+  $("btncal").classList.toggle("hide", s.cal.busy); $("btncancel").classList.toggle("hide", !s.cal.busy);
+  if (!busy) { $("btncal").disabled = !run; $("btnconfirm").disabled = !run || s.cal.offset_deg == null; }
+  $("ref").textContent = fmt(refDeg, 0);
+  // settings
+  document.querySelectorAll("#srcseg button").forEach(b => { b.classList.toggle("sel", b.dataset.v === s.source); b.disabled = run; });
+  $("simbox").classList.toggle("hide", s.source !== "simulator");
+  if (!simDragging) { $("sim").value = s.settings.sim_angle_deg; $("simv").textContent = fmt(s.settings.sim_angle_deg, 0); }
+  $("avg").textContent = s.settings.avg_packets + " packets";
+  const d = s.device || {};
+  $("dev").textContent = [run && d.model ? `${d.model} · S/N ${d.serial}` : null,
+    `${s.settings.tx_freq_mhz.toFixed(3)} MHz`, `spacing ${s.settings.spacing_mm.toFixed(0)} mm`].filter(Boolean).join(" · ");
+  $("log").textContent = s.log.slice().reverse().join("\n");
+  drawChart(s.history);
+  renderGuide(s.guide);
+  // calibration finished -> buzz
+  if (render.wasBusy && !s.cal.busy) { toast(s.cal.level === "ok" ? "Calibration saved" : "Calibration not accepted — see message", s.cal.level !== "ok");
+    if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
+  render.wasBusy = s.cal.busy;
+}
+
+async function poll(once) {
+  if (!KEY) return;
+  try {
+    const r = await fetch("/api/state?t=" + Date.now(), { headers: { "X-DoA-Key": KEY }, cache: "no-store" });
+    if (r.status === 403) {
+      $("conn").textContent = "wrong key"; $("dot").className = "dot off";
+      try { localStorage.removeItem("doa_key"); } catch (e) {}
+      askKey(true); return;                          // stop polling until a key is entered
+    }
+    else { render(await r.json()); failCount = 0; }
+  } catch (e) {
+    if (++failCount > 2) { $("dot").className = "dot off"; $("conn").textContent = "PC offline"; }
+  }
+  if (!once) setTimeout(poll, document.hidden ? 2000 : 350);
+}
+
+// ---------- test guide ----------
+const GO = { step_deg: 15, max_deg: 60, packets: 10, settle_s: 5, distance_m: 2.0, label: "", voice: true };
+try { Object.assign(GO, JSON.parse(localStorage.getItem("doa_guide") || "{}")); } catch (e) {}
+function saveGO() { try { localStorage.setItem("doa_guide", JSON.stringify(GO)); } catch (e) {} }
+function planText() {
+  const a = []; for (let k = GO.step_deg; k <= GO.max_deg + 1e-9; k += GO.step_deg) a.push(k);
+  const n = 2 + 2 * a.length, mins = Math.ceil(n * (GO.packets * 1.1 + GO.settle_s + 25) / 60);
+  return `${n} steps: 0° (calibrate) → ${a.map(x => "+" + x).join(", ")} → ${a.map(x => "−" + x).join(", ")} → 0° (drift check). About ${mins} min.`;
+}
+function renderSetup() {
+  document.querySelectorAll("#gstepseg button").forEach(b => b.classList.toggle("sel", +b.dataset.v === GO.step_deg));
+  document.querySelectorAll("#gmaxseg button").forEach(b => b.classList.toggle("sel", +b.dataset.v === GO.max_deg));
+  $("gpk").textContent = GO.packets; $("gst").textContent = GO.settle_s + " s";
+  $("gdist").textContent = GO.distance_m.toFixed(1) + " m"; $("gvoice").checked = GO.voice;
+  if (document.activeElement !== $("glabel")) $("glabel").value = GO.label;
+  $("gplan").textContent = planText();
+}
+// sound + voice (must be unlocked by a tap on iPhone: done by "Start guided test")
+let AC = null;
+function unlockAudio() {
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
+  try { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); } catch (e) {}
+}
+function beep(freqs) {
+  if (!AC) return;
+  let t = AC.currentTime;
+  freqs.forEach(f => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.start(t); o.stop(t + 0.25); t += 0.27; });
+}
+function say(text) {
+  if (!GO.voice || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(
+          text.replace(/−/g, "minus ").replace(/\+(\d)/g, "plus $1").replace(/°/g, " degrees").replace(/ - /g, ". "));
+        u.lang = "en-US"; u.rate = 1.0; speechSynthesis.speak(u); } catch (e) {}
+}
+let wakeLock = null;
+async function keepAwake(on) {
+  try { if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.onrelease = () => wakeLock = null; }
+        if (!on && wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+}
+function sideText(w) {
+  if (Math.abs(w.side_m) < 0.005) return `${w.forward_m.toFixed(2)} m straight in front`;
+  return `${w.forward_m.toFixed(2)} m forward · ${Math.abs(w.side_m).toFixed(2)} m toward ${w.side_m > 0 ? "ANT 2" : "ANT 1"}`;
+}
+// top view: array at the bottom, every planned position on a half circle
+const gmap = $("gmap");
+function drawMap(g) {
+  gmap.innerHTML = ""; const RR = 120;
+  el("path", { d: `M ${-RR} 0 A ${RR} ${RR} 0 0 1 ${RR} 0`, fill: "none", stroke: "#2b3742", "stroke-dasharray": "3 5" }, gmap);
+  el("line", { x1: -22, y1: 0, x2: 22, y2: 0, stroke: "#c9d4de", "stroke-width": 3 }, gmap);
+  [[-22, "ANT 1"], [22, "ANT 2"]].forEach(([x, l]) => { el("circle", { cx: x, cy: 0, r: 4.5, fill: "#f08c2a" }, gmap);
+    const t = el("text", { x: x, y: 17, "text-anchor": "middle", fill: "#8b9bab", "font-size": 10 }, gmap); t.textContent = l; });
+  const seen = {};
+  (g.plan || []).forEach((p, i) => {
+    const q = pt(RR, p.deg), cur = (i + 1 === g.step) && g.phase !== "done";
+    if (!cur && seen[p.deg]) return; seen[p.deg] = 1;
+    const col = cur ? "#f0ad2c" : (p.done ? "#2ecc71" : "#5a6977");
+    if (cur) { el("line", { x1: 0, y1: 0, x2: q[0], y2: q[1], stroke: "#f0ad2c", "stroke-width": 2, "stroke-dasharray": "5 4", opacity: .7 }, gmap); }
+    el("circle", { cx: q[0], cy: q[1], r: cur ? 10 : 6, fill: col }, gmap);
+    const lq = pt(RR + 20, p.deg), t = el("text", { x: lq[0], y: lq[1] + 4, "text-anchor": "middle", fill: cur ? "#ffd27a" : "#8b9bab",
+      "font-size": cur ? 13 : 10, "font-weight": cur ? 800 : 500 }, gmap);
+    t.textContent = (p.deg > 0 ? "+" : "") + p.deg;
+  });
+  if (g.target_deg != null && g.phase !== "done") {   // the live angle as a small blue tick
+    const e = S && S.est; if (e) { const q = pt(RR - 16, e.angle_deg); el("circle", { cx: q[0], cy: q[1], r: 4, fill: "#3fa7ff" }, gmap); }
+  }
+}
+function errClass(e) { const a = Math.abs(e); return a <= 3 ? "e-good" : a <= 8 ? "e-fair" : "e-bad"; }
+function renderGuide(g) {
+  const on = g && g.phase && g.phase !== "off";
+  $("gcard").classList.toggle("hide", !on);
+  $("gsetup").classList.toggle("hide", !!(g && g.active));
+  keepAwake(!!(g && g.active));
+  if (!on) { if (renderGuide.key !== "new") renderGuide.key = null; return; }
+  const act = g.action || "wait";
+  $("gcard").className = "card a-" + act;
+  $("gtag").textContent = { move: "move", wait: "wait", done: "finished", start: "receiver off" }[act];
+  $("gstep").textContent = g.phase === "done" ? `${g.n_steps} steps` : `Step ${g.step} of ${g.n_steps}`;
+  $("gtitle").textContent = g.title;
+  const showT = act === "move" || g.phase === "settle" || g.phase === "measure" || g.phase === "calibrating";
+  $("gtarget").textContent = showT ? (Math.abs(g.target_deg) < 0.5 ? "0°" : fmt(g.target_deg, 0)) : "";
+  $("gwhere").textContent = showT && g.where ? sideText(g.where) : "";
+  $("gmap").classList.toggle("hide", g.phase === "done");
+  drawMap(g);
+  $("gdetail").textContent = g.detail;
+  const pr = g.progress != null;
+  $("gprog").classList.toggle("hide", !pr);
+  if (pr) $("gprog").firstElementChild.style.width = (g.phase === "settle"
+      ? (100 * (1 - g.countdown_s / Math.max(0.1, g.opts.settle_s))) : (100 * g.progress)).toFixed(0) + "%";
+  $("gstall").classList.toggle("hide", !g.stalled_s);
+  $("gstall").textContent = g.stalled_s ? `No packets for ${g.stalled_s} s — is the transmitter on and in range?` : "";
+  $("gnote").classList.toggle("hide", !g.note); $("gnote").textContent = g.note || "";
+  $("gnext").classList.toggle("hide", act !== "move");
+  const first = g.step === 1 && !g.recal && g.phase !== "done";
+  $("gskip").classList.toggle("hide", g.phase === "done" || g.kind === "calibrate" || g.recal);
+  $("gredo").classList.toggle("hide", first && (g.phase === "move" || g.phase === "start_rx"));
+  $("gstop").textContent = g.phase === "done" ? "Close" : "End test";
+  // results
+  const rows = (g.results || []).filter(r => r.kind === "measure" || r.kind === "check");
+  $("gres").classList.toggle("hide", !rows.length);
+  $("gres").tBodies[0].innerHTML = rows.map(r => `<tr><td>${fmt(r.true_deg, 0)}${r.kind === "check" ? " (end)" : ""}</td><td>${fmt(r.measured_deg)}</td>` +
+      `<td class="${errClass(r.error_deg)}">${fmt(r.error_deg)}</td><td>${r.std_deg.toFixed(1)}°</td></tr>`).join("");
+  const sm = g.summary;
+  $("gsum").classList.toggle("hide", !sm);
+  if (sm) $("gsum").innerHTML = [["RMS error", sm.rms_deg], ["Max error", sm.max_abs_deg], ["Drift at end", sm.drift_deg]]
+      .map(([l, v]) => `<div class="stat"><div class="l">${l}</div><div class="v ${v == null ? "" : errClass(v)}">${v == null ? "--" : (l === "Drift at end" ? fmt(v) : v.toFixed(1) + "°")}</div></div>`).join("");
+  $("gfile").classList.toggle("hide", !g.file || g.phase !== "done");
+  $("gfile").textContent = g.file ? "Saved on the PC: " + g.file : "";
+  // announce changes: MOVE = two high beeps + voice, WAIT/measuring = one low beep, finished = three beeps
+  const key = [g.phase, g.step, g.recal].join("|");
+  if (renderGuide.key != null && key !== renderGuide.key) {       // not on page load
+    if (act === "move") { beep([880, 1320]); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      say((g.note && !/failed/.test(g.note) ? g.note.split(" (")[0] + ". " : "") + g.title + ". " + (g.where ? sideText(g.where).replace("·", ",") : "")); }
+    else if (g.phase === "settle") { beep([660]); say("Step back and keep still"); }
+    else if (g.phase === "measure") { beep([520]); }
+    else if (g.phase === "calibrating") { beep([660]); say("Calibrating. Step away and keep still"); }
+    else if (g.phase === "done") { beep([880, 1100, 1320]); say("Test finished." + (sm && sm.rms_deg != null ? ` R M S error ${sm.rms_deg.toFixed(1)} degrees.` : "")); }
+    else if (g.phase === "start_rx") { beep([440]); say("The receiver stopped. Press Start."); }
+  }
+  renderGuide.key = key;
+}
+document.querySelectorAll("#gstepseg button").forEach(b => b.onclick = () => { GO.step_deg = +b.dataset.v; if (GO.max_deg < GO.step_deg) GO.max_deg = GO.step_deg; saveGO(); renderSetup(); });
+document.querySelectorAll("#gmaxseg button").forEach(b => b.onclick = () => { GO.max_deg = +b.dataset.v; saveGO(); renderSetup(); });
+$("gpm").onclick = () => { GO.packets = Math.max(3, GO.packets - 1); saveGO(); renderSetup(); };
+$("gpp").onclick = () => { GO.packets = Math.min(50, GO.packets + 1); saveGO(); renderSetup(); };
+$("gsm").onclick = () => { GO.settle_s = Math.max(0, GO.settle_s - 1); saveGO(); renderSetup(); };
+$("gsp").onclick = () => { GO.settle_s = Math.min(30, GO.settle_s + 1); saveGO(); renderSetup(); };
+$("gdm").onclick = () => { GO.distance_m = Math.max(0.5, +(GO.distance_m - 0.5).toFixed(1)); saveGO(); renderSetup(); };
+$("gdp").onclick = () => { GO.distance_m = Math.min(10, +(GO.distance_m + 0.5).toFixed(1)); saveGO(); renderSetup(); };
+$("glabel").oninput = () => { GO.label = $("glabel").value; saveGO(); };
+$("gvoice").onchange = () => { GO.voice = $("gvoice").checked; saveGO(); };
+$("gstart").onclick = () => { unlockAudio(); renderGuide.key = "new";   // announce the first instruction
+  cmd("guide_start", { step_deg: GO.step_deg, max_deg: GO.max_deg, packets: GO.packets, settle_s: GO.settle_s,
+                       distance_m: GO.distance_m, label: GO.label }); };
+$("gnext").onclick = () => { unlockAudio(); cmd("guide_next"); };
+$("gredo").onclick = () => cmd("guide_redo");
+$("gskip").onclick = () => { if (confirm("Skip this angle?")) cmd("guide_skip"); };
+$("gstop").onclick = () => { if (S && S.guide && S.guide.phase === "done") cmd("guide_stop"); else if (confirm("End the test? The results so far stay saved.")) cmd("guide_stop"); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S && S.guide && S.guide.active) { wakeLock = null; keepAwake(true); } });
+renderSetup();
+
+// ---------- controls ----------
+$("btnrun").onclick = () => cmd(S && S.running ? "stop" : "start");
+$("btncal").onclick = () => cmd("calibrate", refDeg);
+$("btncancel").onclick = () => cmd("cancel");
+$("btnconfirm").onclick = () => cmd("confirm");
+$("btnclear").onclick = () => { if (confirm("Clear the saved calibration?")) cmd("clear"); };
+function setRef(v) { refDeg = Math.max(-60, Math.min(60, v)); $("ref").textContent = fmt(refDeg, 0); try { localStorage.setItem("doa_ref", refDeg); } catch (e) {} }
+$("refm").onclick = () => setRef(refDeg - 5); $("refp").onclick = () => setRef(refDeg + 5);
+document.querySelectorAll("#srcseg button").forEach(b => b.onclick = () => cmd("source", b.dataset.v));
+const sim = $("sim");
+sim.oninput = () => { simDragging = true; $("simv").textContent = fmt(+sim.value, 0); };
+sim.onchange = () => { simDragging = false; cmd("sim_angle", +sim.value); };
+$("avgm").onclick = () => S && cmd("avg", S.settings.avg_packets - 1);
+$("avgp").onclick = () => S && cmd("avg", S.settings.avg_packets + 1);
+setRef(refDeg);
+drawNeedles(null);
+poll();
+</script>
+</body>
+</html>

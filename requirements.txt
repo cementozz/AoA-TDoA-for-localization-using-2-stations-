@@ -1,0 +1,8 @@
+# Python 3.10+ (tested with 3.12 on Windows 11)
+numpy>=1.24
+scipy>=1.10        # fast FFT for the DF stations (dfsys); optional, numpy fallback is slower
+PyQt5>=5.15
+pyqtgraph>=0.13
+segno>=1.5         # QR code for the phone link (optional)
+pytest>=7         # only for running the tests
+# NOT on PyPI - install separately: SDRplay API 3.15 for Windows (https://www.sdrplay.com/api/)

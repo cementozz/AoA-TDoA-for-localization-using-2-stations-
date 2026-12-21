@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1419">
+<title>DF Localization</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+:root { --bg:#0f1419; --card:#182029; --card2:#1f2933; --line:#2b3742; --fg:#e6edf3; --muted:#8b9bab;
+  --accent:#3fa7ff; --good:#2ecc71; --fair:#f0ad2c; --bad:#ff5a5a; --s1:#3fa7ff; --s2:#f08c2a; --tgt:#ff4fd8; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+  font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+#app { display:grid; grid-template-columns: 1fr 400px; height:100vh; }
+#mapwrap { position:relative; }
+#map, #cv { position:absolute; inset:0; width:100%; height:100%; }
+#cv { display:none; background:#131a21; }
+#side { overflow-y:auto; padding:12px; border-left:1px solid var(--line); }
+@media (max-width: 900px) { #app { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; }
+  #side { border-left:0; } #mapwrap { height:55vh; } }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
+.card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin:0 0 8px; }
+.row { display:flex; gap:8px; align-items:center; }
+.row > * { flex:1; }
+button { font:inherit; border:0; border-radius:10px; padding:10px; font-weight:700; color:#fff; background:var(--card2); cursor:pointer; }
+button:disabled { opacity:.4; }
+.b-go { background:var(--good); color:#062b14; } .b-acc { background:var(--accent); color:#04223d; } .b-bad { background:var(--bad); }
+.pill { display:inline-block; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; }
+.p-cal { background:rgba(240,173,44,.18); color:var(--fair); } .p-trk { background:rgba(46,204,113,.18); color:var(--good); }
+.ok { color:var(--good); } .warn { color:var(--fair); } .bad { color:var(--bad); } .mut { color:var(--muted); }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+td, th { padding:3px 4px; text-align:left; font-size:13px; } th { color:var(--muted); font-weight:600; }
+.big { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
+.kv { display:grid; grid-template-columns: 1fr 1fr; gap:6px; }
+.kv div { background:var(--card2); border-radius:10px; padding:6px 8px; }
+.kv .l { font-size:11px; color:var(--muted); } .kv .v { font-weight:700; font-variant-numeric:tabular-nums; }
+input, select { font:inherit; background:var(--card2); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:5px 6px; width:100%; }
+input[type=checkbox] { width:auto; }
+details summary { cursor:pointer; color:var(--muted); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.8px; }
+#log { font:12px/1.5 ui-monospace,Consolas,monospace; color:var(--muted); white-space:pre-wrap; max-height:200px; overflow:auto; }
+.ed td { padding:2px; } .ed input { padding:4px; font-size:12px; }
+#hint { position:absolute; left:50%; top:10px; transform:translateX(-50%); z-index:1000; background:#26323d; padding:8px 14px;
+  border-radius:10px; display:none; box-shadow:0 4px 20px rgba(0,0,0,.4); }
+#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#26323d; padding:10px 16px; border-radius:10px;
+  opacity:0; transition:opacity .25s; z-index:2000; pointer-events:none; }
+#toast.show { opacity:1; } #toast.err { background:#5a1f1f; }
+.leaflet-container { background:#131a21; }
+.lbl { background:rgba(15,20,25,.85); color:#e6edf3; border:0; border-radius:6px; padding:2px 6px; font-weight:700; box-shadow:none; }
+.lbl:before { display:none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="mapwrap"><div id="map"></div><canvas id="cv"></canvas><div id="hint"></div></div>
+  <div id="side">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div style="flex:0 0 auto"><span class="pill p-cal" id="stage">calibration</span></div>
+        <div id="ready" style="text-align:right" class="mut">--</div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="b-go" id="btnstage">Start tracking</button>
+        <button id="btnreset">Reset calibration</button>
+      </div>
+      <div id="problems" class="warn" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Target</h2>
+      <div class="big" id="pos">--</div>
+      <div class="mut" id="posinfo">waiting for target packets</div>
+      <div class="kv" style="margin-top:8px">
+        <div><div class="l">Bearing S1</div><div class="v" id="b1">--</div></div>
+        <div><div class="l">Bearing S2</div><div class="v" id="b2">--</div></div>
+        <div><div class="l">TDoA (d2 − d1)</div><div class="v" id="tdoa">--</div></div>
+        <div><div class="l">95 % ellipse</div><div class="v" id="ell">--</div></div>
+      </div>
+      <div id="truth" class="mut" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px"><button id="btnclr">Clear track</button><button id="btnfit">Zoom to all</button></div>
+      <button class="b-bad" id="btnstopst" style="width:100%;margin-top:8px">Stop stations (release RSPduos)</button>
+    </div>
+
+    <div class="card">
+      <h2>Calibration (reference beacon)</h2>
+      <table id="caltab"><thead><tr><th></th><th>S1</th><th>S2</th></tr></thead><tbody></tbody></table>
+      <div class="kv" style="margin-top:8px">
+        <div><div class="l">Clock offset fit</div><div class="v" id="tsig">--</div></div>
+        <div><div class="l">Relative clock rate</div><div class="v" id="tppm">--</div></div>
+        <div><div class="l">LO frequency difference</div><div class="v" id="tcfo">--</div></div>
+        <div><div class="l">Beacon pairs used</div><div class="v" id="tn">--</div></div>
+      </div>
+      <div class="mut" style="margin-top:8px;font-size:12px">Step 2 of calibration: put the TARGET right next to the beacon for 20 s, then press:</div>
+      <button class="b-acc" id="btntgtcal" style="width:100%;margin-top:6px">Calibrate target channel (target next to beacon)</button>
+    </div>
+
+    <div class="card">
+      <details id="setdet"><summary>Positions &amp; settings</summary>
+        <div class="mut" style="margin:8px 0">Enter latitude/longitude from Google Maps (right-click → the numbers), or
+          press <b>📍</b> and click on the map. Heading = compass direction the FRONT of the array faces
+          (ANT 2 on your right when you stand behind it).</div>
+        <table class="ed" id="sttab"><thead><tr><th>Station</th><th>Lat</th><th>Lon</th><th>Heading°</th><th>Spacing m</th><th>Front only</th><th></th></tr></thead><tbody></tbody></table>
+        <table class="ed" id="bctab" style="margin-top:8px"><thead><tr><th>Beacon</th><th>Lat</th><th>Lon</th><th>MHz</th><th>On</th><th></th></tr></thead><tbody></tbody></table>
+        <button id="btnaddb" style="margin-top:6px;padding:6px">+ beacon</button>
+        <table class="ed" style="margin-top:8px"><tbody>
+          <tr><td>Target MHz</td><td><input id="ftgt"></td><td>Tuning centre MHz</td><td><input id="fctr"></td></tr>
+          <tr><td>Use TDoA</td><td><input type="checkbox" id="usetdoa"></td><td>Solve headings (≥2 beacons)</td><td><input type="checkbox" id="esthead"></td></tr>
+          <tr><td>Search radius m</td><td><input id="srad"></td><td>Gain reduction dB</td><td><input id="grdb"></td></tr>
+          <tr><td>Ground truth</td><td><input type="checkbox" id="truthon"></td><td colspan="2"><div class="row"><input id="tlat" placeholder="lat"><input id="tlon" placeholder="lon"><button id="pick_t" style="flex:0 0 auto;padding:4px 8px">📍</button></div></td></tr>
+        </tbody></table>
+        <button class="b-acc" id="btnsave" style="width:100%;margin-top:8px">Save settings</button>
+        <div id="cfgerr" class="bad" style="margin-top:6px"></div>
+      </details>
+    </div>
+
+    <div class="card"><details><summary>Event log</summary><div id="log"></div></details></div>
+    <div class="mut" id="foot" style="font-size:12px;padding:0 4px 12px"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const params = new URLSearchParams(location.search);
+let KEY = params.get("k");
+try { if (KEY) localStorage.setItem("df_key", KEY); else KEY = localStorage.getItem("df_key") || ""; } catch (e) {}
+const $ = id => document.getElementById(id);
+let S = null, CFG = null, dirty = false, picking = null, fitted = false;
+function toast(m, err) { const t = $("toast"); t.textContent = m; t.className = "show" + (err ? " err" : ""); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "", 2800); }
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-DoA-Key": KEY, "Content-Type": "application/json" },
+                                body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+  const j = await r.json(); if (!r.ok || j.ok === false) throw new Error(j.error || r.status); return j;
+}
+async function cmd(c, v) { try { const j = await api("/api/cmd", { cmd: c, value: v }); toast(j.message); poll(); } catch (e) { toast(e.message, true); } }
+const f1 = (x, d = 1) => x == null ? "--" : (+x).toFixed(d);
+const deg = x => x == null ? "--" : (+x).toFixed(1) + "°";
+const COL = { 1: "#3fa7ff", 2: "#f08c2a" };
+
+// ---------------- geometry (local East/North metres) ----------------
+const R_E = 6378137;
+let O = [0, 0];
+function en(lat, lon) { const kx = Math.PI / 180 * R_E * Math.cos(O[0] * Math.PI / 180), ky = Math.PI / 180 * R_E; return [(lon - O[1]) * kx, (lat - O[0]) * ky]; }
+function ll(e, n) { const kx = Math.PI / 180 * R_E * Math.cos(O[0] * Math.PI / 180), ky = Math.PI / 180 * R_E; return [O[0] + n / ky, O[1] + e / kx]; }
+function ray(p, brg, L) { const a = brg * Math.PI / 180; return [p[0] + L * Math.sin(a), p[1] + L * Math.cos(a)]; }
+function hyperbola(s1, s2, dd, L) {             // points with |p-s2| - |p-s1| = dd
+  const base = Math.hypot(s2[0] - s1[0], s2[1] - s1[1]); if (Math.abs(dd) >= base) return [];
+  const a0 = Math.atan2(s2[0] - s1[0], s2[1] - s1[1]), pts = [];
+  for (let k = -180; k <= 180; k += 1) {
+    const g = k * Math.PI / 180, den = 2 * (dd + base * Math.cos(g)); if (den <= 0) { pts.push(null); continue; }
+    const r = (base * base - dd * dd) / den; if (r <= 0 || r > L) { pts.push(null); continue; }
+    pts.push([s1[0] + r * Math.sin(a0 + g), s1[1] + r * Math.cos(a0 + g)]);
+  }
+  const segs = []; let cur = []; pts.forEach(p => { if (p) cur.push(p); else if (cur.length) { segs.push(cur); cur = []; } }); if (cur.length) segs.push(cur);
+  return segs;
+}
+function ellipsePts(c, el) {
+  const out = [], a = el.a_m, b = el.b_m, t = el.az_deg * Math.PI / 180;
+  for (let k = 0; k <= 72; k++) { const u = k / 72 * 2 * Math.PI, x = a * Math.cos(u), y = b * Math.sin(u);
+    out.push([c[0] + x * Math.sin(t) + y * Math.cos(t), c[1] + x * Math.cos(t) - y * Math.sin(t)]); }
+  return out;
+}
+
+// ---------------- drawing: Leaflet (with map tiles) or offline canvas ----------------
+const HAS_L = typeof L !== "undefined";
+let map = null, layer = null;
+if (HAS_L) {
+  map = L.map("map", { zoomControl: true }).setView(O, 18);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 21, maxNativeZoom: 19,
+    attribution: "© OpenStreetMap" }).addTo(map);
+  layer = L.layerGroup().addTo(map);
+  map.on("click", e => { if (picking) { setPicked(e.latlng.lat, e.latlng.lng); } });
+} else {
+  $("map").style.display = "none"; $("cv").style.display = "block";
+  $("foot").textContent = "Offline view (no internet for map tiles): local metres grid, North up.";
+}
+const shapes = [];   // generic: {type:'line'|'poly'|'dot'|'text', pts(EN), color, w, dash, fill, r, text}
+function draw() {
+  if (HAS_L) {
+    layer.clearLayers();
+    shapes.forEach(s => {
+      const P = s.pts.map(p => ll(p[0], p[1]));
+      if (s.type === "line") L.polyline(P, { color: s.color, weight: s.w || 2, dashArray: s.dash, opacity: s.op || 0.9 }).addTo(layer);
+      else if (s.type === "poly") L.polygon(P, { color: s.color, weight: 1.5, fillColor: s.color, fillOpacity: s.fill || 0.15 }).addTo(layer);
+      else if (s.type === "dot") { const m = L.circleMarker(P[0], { radius: s.r || 7, color: "#0f1419", weight: 2, fillColor: s.color, fillOpacity: 1 }).addTo(layer);
+        if (s.text) m.bindTooltip(s.text, { permanent: true, direction: "right", className: "lbl", offset: [8, 0] }); }
+    });
+    return;
+  }
+  const c = $("cv"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr; const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const all = shapes.flatMap(s => s.type === "line" && s.ray ? [s.pts[0]] : s.pts); if (!all.length) return;
+  let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  const span = Math.max(x1 - x0, y1 - y0, 20) * 1.3, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sc = Math.min(w, h) / span;
+  const X = e => w / 2 + (e - cx) * sc, Y = n => h / 2 - (n - cy) * sc;
+  g.strokeStyle = "#1f2933"; g.lineWidth = 1; const step = Math.pow(10, Math.floor(Math.log10(span / 4)));
+  for (let e = Math.floor((cx - span) / step) * step; e < cx + span; e += step) { g.beginPath(); g.moveTo(X(e), 0); g.lineTo(X(e), h); g.stroke(); }
+  for (let n = Math.floor((cy - span) / step) * step; n < cy + span; n += step) { g.beginPath(); g.moveTo(0, Y(n)); g.lineTo(w, Y(n)); g.stroke(); }
+  g.fillStyle = "#8b9bab"; g.fillText(`grid ${step} m   ↑ N`, 10, h - 10);
+  shapes.forEach(s => {
+    g.strokeStyle = g.fillStyle = s.color; g.lineWidth = s.w || 2; g.setLineDash(s.dash ? s.dash.split(" ").map(Number) : []);
+    if (s.type === "line" || s.type === "poly") { g.beginPath(); s.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])));
+      if (s.type === "poly") { g.closePath(); g.globalAlpha = s.fill || 0.15; g.fill(); g.globalAlpha = 1; } g.stroke(); }
+    else if (s.type === "dot") { g.setLineDash([]); g.beginPath(); g.arc(X(s.pts[0][0]), Y(s.pts[0][1]), s.r || 7, 0, 7); g.fill();
+      if (s.text) { g.fillStyle = "#e6edf3"; g.font = "bold 12px system-ui"; g.fillText(s.text, X(s.pts[0][0]) + 10, Y(s.pts[0][1]) + 4); } }
+  });
+  g.setLineDash([]);
+}
+
+function render(s) {
+  S = s; O = s.origin; if (!dirty) { CFG = JSON.parse(JSON.stringify(s.config)); fillSettings(); }
+  // stage
+  const trk = s.stage === "tracking";
+  $("stage").textContent = s.stage; $("stage").className = "pill " + (trk ? "p-trk" : "p-cal");
+  $("btnstage").textContent = trk ? "Back to calibration" : "Start tracking"; $("btnstage").className = trk ? "" : "b-go";
+  $("ready").innerHTML = s.ready ? '<span class="ok">● calibrated</span>' : '<span class="warn">● calibrating…</span>';
+  $("problems").innerHTML = (s.config_errors || []).concat(s.problems || []).map(p => "• " + p).join("<br>");
+  // target
+  const f = s.fused;
+  if (f) {
+    $("pos").textContent = `${f.lat.toFixed(6)}, ${f.lon.toFixed(6)}`;
+    $("posinfo").textContent = `${f.method} · E ${f1(f.e)} m, N ${f1(f.n)} m` + (f.chi2_per_dof != null ? ` · fit χ²/dof ${f1(f.chi2_per_dof, 2)}` : "");
+    $("ell").textContent = `${f1(f.ellipse.a_m)} × ${f1(f.ellipse.b_m)} m`;
+  } else { $("pos").textContent = "--"; $("posinfo").textContent = trk ? "waiting for target packets at both stations" : "calibration stage - press Start tracking when calibrated"; $("ell").textContent = "--"; }
+  s.stations.forEach((st, i) => { const b = st.bearing; $("b" + (i + 1)).textContent = b ? `${deg(b.front)} ±${f1(b.sigma)}` + (st.front_only ? "" : ` (or ${deg(b.back)})`) : "--"; });
+  $("tdoa").textContent = s.tdoa ? `${f1(s.tdoa.dd)} ± ${f1(s.tdoa.sigma)} m` : "--";
+  let tr = "";
+  if (f && f.truth_err_m != null) { tr = `Ground truth: position error <b>${f1(f.truth_err_m)} m</b>`;
+    if (f.truth_bearing_err) tr += " · bearing errors " + Object.entries(f.truth_bearing_err).map(([k, v]) => `S${k} ${f1(v)}°`).join(", ");
+    if (f.truth_dd_err_m != null) tr += ` · TDoA error ${f1(f.truth_dd_err_m)} m`; }
+  $("truth").innerHTML = tr;
+  // calibration table
+  const rows = [["Online", st => st.online ? '<span class="ok">yes</span>' : '<span class="bad">no</span>'],
+    ["Beacon packets", st => st.status && st.status.counts ? Object.entries(st.status.counts).map(([k, v]) => v).join(" / ") : "--"],
+    ["Phase offset", st => st.cal ? deg(st.cal.offset_deg) : "--"],
+    ["Phase spread", st => st.cal ? `<span class="${st.cal.std_deg < 10 ? "ok" : st.cal.std_deg < 20 ? "warn" : "bad"}">${deg(st.cal.std_deg)}</span>` : "--"],
+    ["Phase drift", st => st.cal && st.cal.drift_deg_s != null ? f1(st.cal.drift_deg_s, 2) + " °/s" : "--"],
+    ["Tuner delay", st => st.cal ? f1(st.cal.delay_ns) + " ns" : "--"],
+    ["Heading corr.", st => st.cal && st.cal.heading_corr_deg ? deg(st.cal.heading_corr_deg) : "--"],
+    ["Target offset", st => st.cal && st.cal.target_offset ? `<span class="ok">${deg(st.cal.target_offset.deg)}</span>` : '<span class="warn">not set</span>'],
+    ["Overload", st => st.status && st.status.overload && st.status.overload.some(x => x) ? '<span class="bad">YES</span>' : "no"]];
+  $("caltab").tBodies[0].innerHTML = rows.map(([l, fn]) => `<tr><th>${l}</th>${s.stations.map(st => `<td>${fn(st)}</td>`).join("")}</tr>`).join("");
+  const t = s.timing;
+  $("tsig").innerHTML = t ? `<span class="${t.sigma_ns < 20 ? "ok" : t.sigma_ns < 100 ? "warn" : "bad"}">± ${f1(t.sigma_ns)} ns (${f1(t.sigma_m)} m)</span>` : "--";
+  $("tppm").textContent = t ? f1(t.ppm, 3) + " ppm" : "--";
+  $("tcfo").textContent = t && t.cfo_hz != null ? f1(t.cfo_hz, 0) + " Hz" : "--";
+  $("tn").textContent = t ? `${t.n}` + (t.outliers ? ` (+${t.outliers} rejected)` : "") : "--";
+  $("log").textContent = s.log.slice().reverse().join("\n");
+  $("foot").textContent = (HAS_L ? "" : "Offline view (no internet for map tiles). ") + (s.csv ? "Log: " + s.csv : "");
+  // ---------- map shapes ----------
+  shapes.length = 0;
+  const R = s.config.search_radius_m;
+  s.stations.forEach(st => {
+    const p = [st.e, st.n], col = COL[st.id] || "#ccc";
+    shapes.push({ type: "line", pts: [p, ray(p, st.heading_deg, 8)], color: col, w: 4 });          // heading arrow
+    const fan = [p]; for (let a = -60; a <= 60; a += 5) fan.push(ray(p, st.heading_deg + a, R * 0.15)); fan.push(p);
+    shapes.push({ type: "poly", pts: fan, color: col, fill: 0.05 });
+    const b = st.bearing;
+    if (b) { shapes.push({ type: "line", pts: [p, ray(p, b.front, R)], color: col, w: 2.5, ray: true });
+             if (!st.front_only) shapes.push({ type: "line", pts: [p, ray(p, b.back, R)], color: col, w: 1.5, dash: "6 6", op: 0.5, ray: true }); }
+    shapes.push({ type: "dot", pts: [p], color: col, r: 8, text: st.name });
+  });
+  if (s.tdoa) { const a = s.stations.find(x => x.id === s.tdoa.s1), b = s.stations.find(x => x.id === s.tdoa.s2);
+    if (a && b) hyperbola([a.e, a.n], [b.e, b.n], s.tdoa.dd, R).forEach(seg => shapes.push({ type: "line", pts: seg, color: "#c39bff", w: 2, dash: "2 6" })); }
+  s.beacons.forEach(b => shapes.push({ type: "dot", pts: [b.pos], color: "#2ecc71", r: 7, text: b.name }));
+  if (s.track.length > 1) shapes.push({ type: "line", pts: s.track.map(p => en(p.lat, p.lon)), color: "#ff4fd8", w: 1.5, op: 0.5 });
+  if (f) { shapes.push({ type: "poly", pts: ellipsePts([f.e, f.n], f.ellipse), color: "#ff4fd8", fill: 0.18 });
+           shapes.push({ type: "dot", pts: [[f.e, f.n]], color: "#ff4fd8", r: 8, text: "Target" }); }
+  if (s.truth && s.truth.enabled) shapes.push({ type: "dot", pts: [en(s.truth.lat, s.truth.lon)], color: "#ffffff", r: 5, text: "true" });
+  draw();
+  if (HAS_L && !fitted) { fitted = true; setTimeout(() => { map.invalidateSize(); fitAll(); }, 300); }
+}
+function fitAll() {
+  if (!HAS_L || !S) return;
+  const pts = S.stations.map(st => ll(st.e, st.n)).concat(S.beacons.map(b => ll(b.pos[0], b.pos[1])));
+  if (S.fused) pts.push([S.fused.lat, S.fused.lon]);
+  map.fitBounds(L.latLngBounds(pts).pad(0.6), { maxZoom: 19 });
+}
+
+// ---------------- settings editor ----------------
+function inp(v, k, i, list, w) { return `<input data-l="${list}" data-i="${i}" data-k="${k}" value="${v}" style="width:${w || 80}px">`; }
+function chk(v, k, i, list) { return `<input type="checkbox" data-l="${list}" data-i="${i}" data-k="${k}" ${v ? "checked" : ""}>`; }
+function fillSettings() {
+  if (!CFG) return;
+  $("sttab").tBodies[0].innerHTML = CFG.stations.map((s, i) => `<tr><td>${s.name}</td><td>${inp(s.lat, "lat", i, "stations", 92)}</td>
+    <td>${inp(s.lon, "lon", i, "stations", 92)}</td><td>${inp(s.heading_deg, "heading_deg", i, "stations", 54)}</td>
+    <td>${inp(s.spacing_m, "spacing_m", i, "stations", 58)}</td><td>${chk(s.front_only, "front_only", i, "stations")}</td>
+    <td><button data-pick="stations:${i}" style="padding:4px 6px">📍</button></td></tr>`).join("");
+  $("bctab").tBodies[0].innerHTML = CFG.beacons.map((b, i) => `<tr><td>${inp(b.name, "name", i, "beacons", 70)}</td><td>${inp(b.lat, "lat", i, "beacons", 92)}</td>
+    <td>${inp(b.lon, "lon", i, "beacons", 92)}</td><td>${inp(b.freq_hz / 1e6, "freq_mhz", i, "beacons", 70)}</td><td>${chk(b.enabled !== false, "enabled", i, "beacons")}</td>
+    <td><button data-pick="beacons:${i}" style="padding:4px 6px">📍</button> <button data-del="${i}" style="padding:4px 6px">✕</button></td></tr>`).join("");
+  $("ftgt").value = CFG.target.freq_hz / 1e6; $("fctr").value = CFG.center_freq_hz / 1e6;
+  $("usetdoa").checked = !!CFG.use_tdoa; $("esthead").checked = !!CFG.estimate_heading;
+  $("srad").value = CFG.search_radius_m; $("grdb").value = CFG.gain_reduction_db;
+  $("truthon").checked = !!(CFG.truth && CFG.truth.enabled); $("tlat").value = CFG.truth ? CFG.truth.lat : ""; $("tlon").value = CFG.truth ? CFG.truth.lon : "";
+}
+document.addEventListener("input", e => {
+  const el = e.target; dirty = true;
+  if (el.dataset && el.dataset.l) { const o = CFG[el.dataset.l][+el.dataset.i], k = el.dataset.k;
+    if (el.type === "checkbox") o[k] = el.checked; else if (k === "name") o[k] = el.value;
+    else if (k === "freq_mhz") o.freq_hz = parseFloat(el.value) * 1e6; else o[k] = parseFloat(el.value); }
+});
+document.addEventListener("click", e => {
+  const p = e.target.dataset && e.target.dataset.pick, d = e.target.dataset && e.target.dataset.del;
+  if (p) { const [l, i] = p.split(":"); startPick(l, +i); }
+  if (d != null) { CFG.beacons.splice(+d, 1); dirty = true; fillSettings(); }
+});
+$("pick_t").onclick = () => startPick("truth", 0);
+function startPick(l, i) {
+  if (!HAS_L) { toast("Map picking needs map tiles (internet). Type the coordinates instead.", true); return; }
+  picking = { l, i }; $("hint").style.display = "block"; $("hint").textContent = "Click the position on the map (Esc = cancel)";
+}
+function setPicked(lat, lon) {
+  const { l, i } = picking; dirty = true;
+  if (l === "truth") { CFG.truth = CFG.truth || {}; CFG.truth.lat = +lat.toFixed(7); CFG.truth.lon = +lon.toFixed(7); CFG.truth.enabled = true; }
+  else { CFG[l][i].lat = +lat.toFixed(7); CFG[l][i].lon = +lon.toFixed(7); }
+  picking = null; $("hint").style.display = "none"; fillSettings(); toast("Position set - press Save settings");
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && picking) { picking = null; $("hint").style.display = "none"; } });
+$("btnaddb").onclick = () => { const c = S ? S.origin : [0, 0]; CFG.beacons.push({ name: "Beacon " + (CFG.beacons.length + 1), lat: c[0], lon: c[1], freq_hz: 869.95e6, enabled: true }); dirty = true; fillSettings(); };
+$("btnsave").onclick = async () => {
+  const num = id => parseFloat($(id).value);
+  CFG.target.freq_hz = num("ftgt") * 1e6; CFG.center_freq_hz = num("fctr") * 1e6; CFG.use_tdoa = $("usetdoa").checked;
+  CFG.estimate_heading = $("esthead").checked; CFG.search_radius_m = num("srad"); CFG.gain_reduction_db = parseInt($("grdb").value);
+  CFG.truth = { enabled: $("truthon").checked, lat: num("tlat"), lon: num("tlon") };
+  try { const j = await api("/api/config", CFG); toast(j.message); dirty = false; $("cfgerr").textContent = ""; fitted = false; poll(); }
+  catch (e) { $("cfgerr").textContent = e.message; toast("Not saved", true); }
+};
+$("btnstage").onclick = () => cmd("stage", S && S.stage === "tracking" ? "calibration" : "tracking");
+$("btnreset").onclick = () => { if (confirm("Throw away the calibration and start again?")) cmd("reset_calibration"); };
+$("btnclr").onclick = () => cmd("clear_track");
+$("btntgtcal").onclick = () => cmd("calibrate_target");
+$("btnstopst").onclick = () => { if (confirm("Stop both stations? Start them again with the launcher.")) cmd("stop_stations"); };
+$("btnfit").onclick = () => { fitAll(); if (!HAS_L) draw(); };
+window.addEventListener("resize", () => { if (!HAS_L) draw(); });
+
+async function poll() {
+  try { const s = await api("/api/state"); render(s); }
+  catch (e) { if (/key/.test(e.message)) { const k = prompt("Access key (shown in the laptop console):"); if (k) { KEY = k; try { localStorage.setItem("df_key", k); } catch (x) {} } } }
+}
+setInterval(poll, 700); poll();
+</script>
+</body>
+</html>
