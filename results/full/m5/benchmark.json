@@ -1,0 +1,17 @@
+{
+  "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "architecture": "x86_64",
+  "cpu_count": 9,
+  "mode": "250 kS/s scheduled windows, two receivers, synthesis included in throughput. No disk, ADC or networking.",
+  "observations": 240,
+  "virtual_s": 60.0,
+  "wall_s": 5.874465334999968,
+  "observation_rate_hz": 40.85478189309995,
+  "pairs": 60,
+  "paired_target_attempts": 60,
+  "missing_pairs": 0,
+  "peak_pending": 1,
+  "rss_max_MB": 135.72096,
+  "rss_change_MB": 5.779455999999982,
+  "processing_p95_ms": 26.586890899932314
+}

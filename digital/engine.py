@@ -26,10 +26,19 @@ def trusted(m):
 class Engine:
     def __init__(self,cfg):
         self.cfg=cfg
+        if len(cfg['beacons'])>3 or not all(0<cfg[f] and math.isfinite(cfg[f]) for f in ('phase_deg','sigma_ns','limit_ns','frequency','spacing')):
+            raise ValueError('invalid geometry or uncertainty')
+        if not 0<cfg['run']<=(2**32-1) or not all(isinstance(i,int) and 0<i<=65535 for i in [cfg['target']]+[v[0] for v in cfg['beacons']]):
+            raise ValueError('invalid identities')
+        self.cal_point=cfg.get('calibration')
         self.beacons={k:(x,y) for k,x,y in cfg['beacons']}
         if len(self.beacons)!=len(cfg['beacons']) or not self.beacons or cfg['target'] in self.beacons:
             raise ValueError('beacon IDs')
         self.geo=Array(cfg['stations'],cfg['headings'],cfg['spacing'],cfg['frequency'])
+        if not np.isfinite(self.geo.s).all() or self.geo.u.shape!=(2,2) or not np.isfinite(self.geo.u).all():
+            raise ValueError('invalid stations')
+        for p in list(self.beacons.values())+([] if self.cal_point is None else [self.cal_point]):
+            if len(p)!=2 or not np.isfinite(self.geo.predict(p)[0]).all():raise ValueError('invalid survey')
         self.grid=Grid(self.geo,96,1)
         self.epochs={}
         self.retired=set()
@@ -38,6 +47,7 @@ class Engine:
         self.oldboot=set()
         self.reset()
     def reset(self):
+        self.cfg['calibration']=self.cal_point
         self.pending=OrderedDict()
         self.fit=ReferenceFit()
         self.bias=None
@@ -84,7 +94,7 @@ class Engine:
             if self.refs[k.tx]['valid']:self.fit.put(t,k.tx,wrap(phase-ph),obs-d/M_NS)
             return None
         meta=dict(key=asdict(k),epoch=[str(a['epoch']),str(b['epoch'])],sample_time=t,
-                  diagnostics=[{f:r[f] for f in ('cfo','coherence','residual','phase_sd','ppm','peak_ratio')} for r in (a,b)])
+                  diagnostics=[{f:r.get(f) for f in ('index','sample','snr_db','phase','score','cfo','coherence','residual','phase_sd','ppm','peak_ratio')} for r in (a,b)])
         v=self.fit.predict(t)
         if not v or not all(map(trusted,(a,b))):
             self.result=dict(meta,quality='reference unavailable' if not v else 'signal rejected',best=None)

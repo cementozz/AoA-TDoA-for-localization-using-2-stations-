@@ -670,7 +670,7 @@ def make_server(central: Central, host="0.0.0.0", port=None):
             qs = parse_qs(u.query)
             if u.path in ("/", "/index.html", "/map"):
                 try:
-                    with open(os.path.join(WEB_DIR, "map.html"), "rb") as f:
+                    with open(os.path.join(WEB_DIR, getattr(central,"page","map.html")), "rb") as f:
                         return self._send(200, f.read(), "text/html; charset=utf-8")
                 except OSError:
                     return self._json(404, {"ok": False})
@@ -700,6 +700,8 @@ def make_server(central: Central, host="0.0.0.0", port=None):
                     work.put((body, central.clock()))
                     return self._json(200, {"ok": True, "config_version": central.config_version,
                                             "stop": central.clock() - central.stop_request_t < 15})
+                if u.path == "/api/config" and getattr(central,"page",None):
+                    return self._json(403, {"error":"Restart with reviewed profile"})
                 if u.path == "/api/config":
                     errs = central.update_config(body)
                     if errs:

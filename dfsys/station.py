@@ -37,6 +37,8 @@ DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def channel_plan(cfg: dict) -> list[dict]:
+    if cfg.get("lora_v1"):
+        return [dict(key="v1",name="Scheduled LoRa",freq_hz=cfg["lora_v1"]["frequency"])]
     chans = [{"key": f"beacon:{i}", "name": b["name"], "freq_hz": b["freq_hz"]}
              for i, b in enumerate(cfg["beacons"]) if b.get("enabled", True)]
     chans.append({"key": "target", "name": cfg["target"]["name"], "freq_hz": cfg["target"]["freq_hz"]})
@@ -168,6 +170,21 @@ class Station:
     def _packet(self, k, out_start, x):
         ch = self.chans[k]
         floor = self.det[k].floor or 1e-12
+        if self.cfg.get("lora_v1"):
+            from digital.engine import observe
+            try:
+                m=observe(x,out_start,self.id,self.session,self.cfg["lora_v1"])
+            except ValueError as exc:
+                self.counts["rejected"]=self.counts.get("rejected",0)+1
+                self.last_meas["rejected"]=str(exc)
+                return
+            m.update(config_version=self.cfg["config_version"],
+                     snr_db=float(10*np.log10(max(float(np.mean(abs(x[0])**2))/floor,1e-12))))
+            self.counts["v1"]+=1
+            self.last_meas["v1"]=m
+            with self.lock:
+                self.outbox.append(m)
+            return
         m = measure_packet(x, self.fs_ch, floor)
         if m["snr_db"] < self.cfg["detect_snr_db"] - 2:
             return
@@ -204,7 +221,7 @@ class Station:
                          "api_gaps": src.aligner.stats.get("gaps"), "ab_dropped": src.aligner.stats.get("dropped"),
                          "backlog_s": (src.ring.total - self.pos) / self.fs, "label_fixes": self.label_fixes,
                          "gap_log": list(src.aligner.gap_log)[-6:]},
-                "counts": dict(self.counts),
+                "counts": dict(self.counts),"config_version": self.cfg.get("config_version"),
                 "floor_db": [None if d.floor is None else 10 * np.log10(d.floor) for d in self.det],
                 "log": src.pop_messages()[-10:], "sent_at": self.clock()}
 
@@ -303,6 +320,8 @@ def main():
                 print(f"waiting for the laptop at {args.central} ({e})", flush=True)
                 time.sleep(3)
         link.version = link.latest_version = cfg.get("config_version")
+        if args.simulate and cfg.get("lora_v1"):
+            raise SystemExit("Use python -m digital.view for the LoRa simulation")
         if args.simulate:
             from . import sim
             from .config import LocalFrame
@@ -314,11 +333,18 @@ def main():
             from doa_app.sources.rspduo_source import RSPduoSource
             src = RSPduoSource(receiver_config(cfg, args.serial))
         station = Station(args.id, cfg, src, sender=link.send)
+        worker=None
+        if cfg.get("lora_v1"):
+            from digital.stream import Sender
+            link.backlog=deque(maxlen=1)
+            worker=Sender(link.send)
+            station.sender=worker.send
         station.restart_check = lambda: link.latest_version != link.version or link.stop_requested
         _release_on_close(src)
         try:
             src.start()
         except Exception as e:
+            if worker: worker.close()
             print(f"station {args.id}: cannot start the receiver: {e} - retrying in 5 s", flush=True)
             time.sleep(5)
             continue
@@ -333,12 +359,13 @@ def main():
                 station.recorder=Recorder(Path(args.record)/station.session,dict(station=args.id,
                   serial=src.info.get("serial"),sample_rate=station.fs,frequency=cfg["center_freq_hz"],
                   gain=cfg["gain_reduction_db"],calibration_id=station.session,geometry_version=link.version,
-                  timebase="device samples before channelizer",decim=1,filter_delay=0))
+                  lora_v1=cfg.get("lora_v1"),timebase="device samples before channelizer",decim=1,filter_delay=0))
             station.run()
         except KeyboardInterrupt:
             return
         finally:
             src.stop()
+            if worker: worker.close()
             if station.recorder: station.recorder.close()
         if link.stop_requested:
             print(f"station {args.id}: stopped from the laptop - RSPduo released", flush=True)

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field station • LoRa localization</title>
+<style>
+*{box-sizing:border-box}body{background:#0b121b;color:#dbe8f3;font:15px/1.5 system-ui;margin:auto;padding:3vw;max-width:1300px}
+header,nav,.line{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+small,label{color:#a1b5cb}header small,b{letter-spacing:.11em;text-transform:uppercase;font-size:12px}
+h1,h2,p{margin:.3em 0}h1{font-size:clamp(23px,3vw,38px);letter-spacing:-.04em}h2{color:#73e4c0;font-size:25px}
+button,select,input{border:1px solid #36495e;background:#162334;color:inherit;padding:10px;border-radius:7px;font:inherit;cursor:pointer}
+button:hover{background:#29415b}main{display:grid;grid-template-columns:1.7fr 1fr;gap:22px;margin:18px 0}
+section,aside{border:1px solid #283849;background:#101c2a;border-radius:12px;padding:18px;min-width:0}
+canvas{width:100%;display:block}nav{justify-content:start;gap:9px}
+article{padding:14px 0;border-top:1px solid #2d3d50;margin-top:12px}pre{font:12px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+#warning{color:#f6c477;font-size:14px}.line{padding:5px 0;font-variant-numeric:tabular-nums}details{margin-top:14px}
+@media(max-width:780px){main{display:block}aside{margin-top:15px}body{padding:12px}section,aside{padding:12px}}
+</style>
+<header><div><small id="mode">Field station</small><h1>Two-station localization</h1></div>
+<nav id="offline"><select id="case" aria-label="Scenario"></select><button id="next">Next →</button></nav>
+<nav id="live" hidden style="display:none"><input type="password" placeholder="Station key" id="key"><button id="connect">Connect</button><button id="finish">Finish calibration</button></nav></header>
+<main><section><nav><label><input type="checkbox" id="rays" checked> Angle branches</label><label><input type="checkbox" id="band" checked> Delay ±1σ</label><label><input type="checkbox" id="truth"> Test truth</label></nav>
+<canvas width="960" height="960" id="map" aria-label="East and north in metres"></canvas>
+<small>Green cells · nominal 95% region &nbsp; / &nbsp; Purple · timing band &nbsp; / &nbsp; Rings · ray intersections</small></section>
+<aside><b>Position estimate</b><h2 id="status">Waiting</h2><p id="fix"></p>
+<article id="metrics"></article><b>Candidate regions</b><div id="regions"></div>
+<article><b>References</b><div id="refs"></div></article>
+<p id="warning">A reflected path can pass every packet check. Region weights assume the signal model and surveyed geometry are valid.</p>
+<details><summary>Packet and receiver diagnostics</summary><pre id="raw"></pre></details>
+<article><button id="save">Save frame JSON</button></article></aside></main>
+<script>
+const frames=[{"name":"01   Hybrid fix","stations":[[0,0],[20,10]],"phase_centers":[[-0.08,0.0],[19.92,10.0]],"beacons":[[1,5,30],[2,-15,8]],"frequency":869525000.0,"truth":[10,20],"regions":[{"xy":[10.0,20.0],"mass":0.9532050460218936,"area":19}],"area":19,"quality":"resolved","timing":true,"best":[10.0,20.0],"clipped":false,"cost":0.037294616487789825,"step":1,"cells":[[9.0,18.0,0.05099],[10.0,18.0,0.13825],[11.0,18.0,0.12824],[9.0,19.0,0.24648],[10.0,19.0,0.62196],[11.0,19.0,0.4295],[12.0,19.0,0.06487],[8.0,20.0,0.0632],[9.0,20.0,0.49271],[10.0,20.0,1.0],[11.0,20.0,0.46059],[8.0,21.0,0.06911],[9.0,21.0,0.44267],[10.0,21.0,0.65779],[11.0,21.0,0.19212],[8.0,22.0,0.04075],[9.0,22.0,0.1981],[10.0,22.0,0.20475],[9.0,23.0,0.04922]],"key":{"role":2,"tx":101,"run":42,"boot":394,"seq":4},"epoch":["1","1"],"sample_time":5.513437748795901,"diagnostics":[{"index":1374999,"sample":3360.437198975321,"snr_db":null,"phase":1.6093180179595947,"score":0.9219339650198314,"cfo":-924.9987321854322,"coherence":0.9997493624687195,"residual":0.021467005346874922,"phase_sd":0.0008192219538614154,"ppm":-0.3940819747584548,"peak_ratio":0.6685169338690639},{"index":1549391,"sample":3359.9405557165874,"snr_db":null,"phase":-2.8562796115875244,"score":0.9984358030459004,"cfo":1349.9996278616297,"coherence":0.9997467398643494,"residual":0.01603483152938821,"phase_sd":0.0006402538856491446,"ppm":0.6932259993069734,"peak_ratio":0.6659354280788607}],"phase":[1.306251754466766,-2.0592731140205154],"tdoa_ns":-23.727243185043335,"sigma_ns":20.90269306577488,"reference_ids":[1,2],"age":0.49999979812664996,"drift_ppm":1.0919169452027444,"rays":[[[0.44798726211291856,0.8940399392558317],[0.44798726211291856,-0.8940399392558317]],[[-0.7062406776780837,0.7079718251405214],[-0.7062406776780837,-0.7079718251405214]]],"intersections":[[10.022579411292789,20.00187738775566],[3.3517608756371438,-6.689047531220625]]},{"name":"02   Mirror tie","stations":[[0,0],[20,0]],"phase_centers":[[-0.08,0.0],[19.92,0.0]],"beacons":[[1,5,30],[2,-15,8]],"frequency":869525000.0,"truth":[10,20],"regions":[{"xy":[10.0,-20.0],"mass":0.47562307491155315,"area":12},{"xy":[10.0,20.0],"mass":0.47562307491155315,"area":12}],"area":24,"quality":"ambiguous","timing":true,"best":null,"clipped":false,"cost":0.0,"step":1,"cells":[[10.0,-23.0,0.04402],[10.0,-22.0,0.22698],[9.0,-21.0,0.1244],[10.0,-21.0,0.67256],[11.0,-21.0,0.12442],[9.0,-20.0,0.18032],[10.0,-20.0,1.0],[11.0,-20.0,0.18032],[9.0,-19.0,0.11314],[10.0,-19.0,0.63364],[11.0,-19.0,0.11312],[10.0,-18.0,0.1406],[10.0,18.0,0.1406],[9.0,19.0,0.11314],[10.0,19.0,0.63364],[11.0,19.0,0.11312],[9.0,20.0,0.18032],[10.0,20.0,1.0],[11.0,20.0,0.18032],[9.0,21.0,0.1244],[10.0,21.0,0.67256],[11.0,21.0,0.12442],[10.0,22.0,0.22698],[10.0,23.0,0.04402]],"phase":[1.3039958792309712,-1.303995879230971],"tdoa_ns":-0.23867781531879492,"sigma_ns":20,"rays":[[[0.447213595499958,0.8944271909999159],[0.447213595499958,-0.8944271909999159]],[[-0.4472135954999579,0.8944271909999159],[-0.4472135954999579,-0.8944271909999159]]],"intersections":[[10.0,19.999999999999996],[10.0,-19.999999999999996]]},{"name":"03   Weak timing","stations":[[0,0],[20,10]],"phase_centers":[[-0.08,0.0],[19.92,10.0]],"beacons":[[1,5,30],[2,-15,8]],"frequency":869525000.0,"truth":[10,20],"regions":[{"xy":[10.0,20.0],"mass":0.6170882511937344,"area":8},{"xy":[3.0,-6.0],"mass":0.34304733000826615,"area":4}],"area":12,"quality":"ambiguous","timing":false,"best":null,"clipped":false,"cost":0.0,"step":1,"cells":[[4.0,-8.0,0.29715],[3.0,-7.0,0.15159],[4.0,-7.0,0.14898],[3.0,-6.0,0.74414],[9.0,19.0,0.0403],[10.0,19.0,0.33355],[11.0,19.0,0.146],[9.0,20.0,0.1983],[10.0,20.0,1.0],[11.0,20.0,0.17096],[9.0,21.0,0.15159],[10.0,21.0,0.3731]],"phase":[1.3039958792309712,-2.061798518921862],"tdoa_ns":-27.722146678926084,"sigma_ns":150,"rays":[[[0.447213595499958,0.8944271909999159],[0.447213595499958,-0.8944271909999159]],[[-0.7071067811865476,0.7071067811865475],[-0.7071067811865476,-0.7071067811865475]]],"intersections":[[10.0,19.999999999999996],[3.333333333333332,-6.666666666666663]]},{"name":"04   Beacon loss","stations":[[0,0],[20,10]],"phase_centers":[[-0.08,0.0],[19.92,10.0]],"beacons":[[1,5,30],[2,-15,8]],"frequency":869525000.0,"truth":null,"quality":"references expired"},{"name":"05   Receiver restart","stations":[[0,0],[20,10]],"phase_centers":[[-0.08,0.0],[19.92,10.0]],"beacons":[[1,5,30],[2,-15,8]],"frequency":869525000.0,"truth":null,"quality":"awaiting references"},{"name":"06   Recovery","stations":[[0,0],[20,10]],"phase_centers":[[-0.08,0.0],[19.92,10.0]],"beacons":[[1,5,30],[2,-15,8]],"frequency":869525000.0,"truth":[10,20],"regions":[{"xy":[10.0,20.0],"mass":0.9532757333620538,"area":19}],"area":19,"quality":"resolved","timing":true,"best":[10.0,20.0],"clipped":false,"cost":0.12495081501799149,"step":1,"cells":[[9.0,18.0,0.04444],[10.0,18.0,0.134],[11.0,18.0,0.1384],[9.0,19.0,0.21953],[10.0,19.0,0.6131],[11.0,19.0,0.469],[12.0,19.0,0.07847],[8.0,20.0,0.05212],[9.0,20.0,0.44719],[10.0,20.0,1.0],[11.0,20.0,0.50774],[12.0,20.0,0.04526],[8.0,21.0,0.05818],[9.0,21.0,0.40847],[10.0,21.0,0.66585],[11.0,21.0,0.21341],[9.0,22.0,0.18546],[10.0,22.0,0.20943],[9.0,23.0,0.04667]],"key":{"role":2,"tx":101,"run":42,"boot":394,"seq":3},"epoch":["1","1"],"sample_time":4.513438153323506,"diagnostics":[{"index":1125000,"sample":3359.5383308763853,"snr_db":null,"phase":1.6088860034942627,"score":0.9136770021418333,"cfo":-925.0007096749415,"coherence":0.9997501969337463,"residual":0.021617056402821824,"phase_sd":0.0007645900477655232,"ppm":-0.48012668471037295,"peak_ratio":0.667751014378338},{"index":1299391,"sample":3359.7662005792836,"snr_db":null,"phase":-2.857131004333496,"score":0.977744315371074,"cfo":1350.0011172268676,"coherence":0.9997497797012329,"residual":0.017702881548802098,"phase_sd":0.0008456686045974493,"ppm":0.686659029900937,"peak_ratio":0.6665467769688854}],"phase":[1.3063141024885807,-2.0596074089656273],"tdoa_ns":-35.20133018493652,"sigma_ns":21.216437817374413,"reference_ids":[1,2],"age":0.4999997995519445,"drift_ppm":1.0924939202568884,"rays":[[[0.44800864475948377,0.8940292244780205],[0.44800864475948377,-0.8940292244780205]],[[-0.7063553262339128,0.7078574384019586],[-0.7063553262339128,-0.7078574384019586]]],"intersections":[[10.02189729113384,19.99932181621389],[3.3500911271080653,-6.685316025334842]]}];
+const el=id=>document.getElementById(id), c=el('map').getContext('2d'), sel=el('case');
+let data=null;
+function plot(d){
+ c.clearRect(0,0,960,960);if(!d)return;
+ const [a,b]=d.stations,mid=a.map((v,i)=>(v+b[i])/2),scale=4.5,X=x=>480+(x-mid[0])*scale,Y=y=>480-(y-mid[1])*scale;
+ function line(x,y,u,v,col,width=1){c.beginPath();c.moveTo(X(x),Y(y));c.lineTo(X(u),Y(v));c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+ function dot([x,y],r,col,text='',fill=true){c.beginPath();c.arc(X(x),Y(y),r,0,7);c.strokeStyle=c.fillStyle=col;c.lineWidth=2;if(fill)c.fill();else c.stroke();c.fillText(text,X(x)+12,Y(y)-9)}
+ c.font='18px system-ui';c.fillStyle='#869db4';
+ for(let i=-100;i<=100;i+=20){let x=i+mid[0],y=i+mid[1];line(x,mid[1]-100,x,mid[1]+100,'#26384b');line(mid[0]-100,y,mid[0]+100,y,'#26384b');c.fillText(+x.toFixed(1),X(x)-7,953);c.fillText(+y.toFixed(1),3,Y(y)-4)}
+ c.fillText('N ↑',884,60);c.fillText('E →',880,918);
+ if(d.timing&&el('band').checked){let [p,q]=d.phase_centers;
+ for(let i=-96;i<=96;i++)for(let j=-96;j<=96;j++){if(i*i+j*j>9216)continue;
+ let x=i+mid[0],y=j+mid[1],dd=Math.hypot(x-q[0],y-q[1])-Math.hypot(x-p[0],y-p[1]),z=Math.abs(dd/.299792458-d.tdoa_ns)/d.sigma_ns;
+ if(z<=1){c.fillStyle=z<.06?'#b59cff':'#483d7066';c.fillRect(X(x)-2,Y(y)-2,5,5)}}}
+ for(let [x,y,w] of d.cells||[]){let r=scale*d.step;c.fillStyle='rgba(49,232,167,'+(.38+.62*w)+')';c.fillRect(X(x)-r/2,Y(y)-r/2,r,r)}
+ c.font='bold 19px system-ui';if(el('rays').checked){
+ (d.rays||[]).forEach((rs,i)=>{let [x,y]=d.stations[i];for(let [u,v] of rs)line(x,y,x+200*u,y+200*v,i?'#ffa879':'#75d8ff',2)});
+ for(let p of d.intersections||[])dot(p,9,'white','',false)}
+ for(let [id,x,y] of d.beacons)dot([x,y],6,'#b2adce','B'+id)
+ dot(a,9,'#75d8ff','RX1');dot(b,9,'#ffa879','RX2');
+ if(d.best)dot(d.best,14,'#7effcc','Fix',false);
+ if(d.truth&&el('truth').checked)dot(d.truth,5,'#fff','Truth')
+}
+function row(id,title,value){let box=document.createElement('div');box.className='line';for(let v of [title,value]){let s=document.createElement('span');s.textContent=v;box.append(s)}el(id).append(box)}
+function show(d){
+ data=d;plot(d);el('status').textContent=d.quality;el('status').style.color=d.best?'#73e4c0':'#ffc580';
+ el('fix').textContent=d.best?'E '+d.best[0]+' m    /    N '+d.best[1]+' m':'No unique fix';
+ el('truth').disabled=!d.truth;for(let k of ['metrics','regions','refs'])el(k).replaceChildren();
+ row('metrics','Profile',(d.frequency/1e6)+' MHz · SF7 / 125 kHz')
+ row('metrics','Timing',d.timing?'RX2 − RX1':d.phase?'Phase only':'Unavailable')
+ if(d.tdoa_ns!=null)row('metrics','Delay',d.tdoa_ns.toFixed(1)+' ± '+d.sigma_ns.toFixed(1)+' ns')
+ if(d.area)row('metrics','95% area',d.area+' m²')
+ if(d.key)row('metrics','Sequence / RX1 time',d.key.seq+' / '+d.sample_time.toFixed(3)+' s')
+ if(d.age!=null)row('metrics','Reference age',d.age.toFixed(2)+' s')
+ for(let r of d.regions||[])row('regions',r.xy.join(', ')+' m',(r.mass*100).toFixed(1)+'%  ·  '+r.area+' m²')
+ if(!d.regions)row('regions','Waiting for valid measurements','')
+ for(let [id,x,y] of d.beacons)row('refs','B'+id+'   ('+x+', '+y+') m',d.reference_ids?.includes(id)?'Used':'—')
+ let {cells,...other}=d;el('raw').textContent=JSON.stringify(other,null,2)
+}
+for(let id of ['truth','rays','band'])el(id).onchange=()=>plot(data)
+el('save').onclick=()=>{if(!data)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='frame.local.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+if(frames){
+ el('mode').textContent=frames[0].name.startsWith('Replay')?'Recorded replay':'Simulation • synthetic data';
+ frames.forEach((d,i)=>sel.add(new Option(d.name,i)));sel.onchange=()=>show(frames[sel.selectedIndex]);
+ el('next').onclick=()=>{sel.selectedIndex=(sel.selectedIndex+1)%frames.length;sel.onchange()};sel.onchange()
+}else{
+ el('offline').style.display='none';el('live').style.display='flex';el('mode').textContent='Live • experimental';let timer;
+ async function request(path,body){const res=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'X-DoA-Key':el('key').value},body,signal:AbortSignal.timeout(2500)});let r=await res.json();if(!res.ok)throw Error(r.error);return r}
+ async function poll(){try{show(await request('state'))}catch(e){data=null;plot(null);el('status').textContent='Offline';for(let k of ['fix','metrics','regions','refs','raw'])el(k).replaceChildren()}timer=setTimeout(poll,800)}
+ el('connect').onclick=()=>{clearTimeout(timer);poll()};el('finish').onclick=async()=>{try{alert((await request('cmd',JSON.stringify({cmd:'finish'}))).message)}catch(e){alert(e.message)}}
+}
+</script></html>
