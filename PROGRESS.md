@@ -21,3 +21,10 @@
 - A negative test reproduced an old position surviving receiver restart. Fixed by retiring the session, clearing pending pairs, calibration, timing and active estimates. Device jumps reopen the session. Target corrections now commit together. Tracking is blocked on incomplete calibration.
 - python -m pytest -q digital/tests/test_m2.py tests/test_dfsys.py passed 15 tests. Simulated wrap, counter jumps in both directions, missing, corrupt and truncated blocks, reserve exhaustion, different replay chunks and old sessions. Native hardware callback behavior remains unverified.
 - Public backup uses an explicit source allowlist and synthetic demo defaults. The first bulk upload was rejected during privacy review. No local settings or measurement data are necessary to reproduce the digital program.
+
+## M3 · Packet format, firmware and waveform
+
+- Added a 16-byte network-order v1 serializer to the LilyGO firmware and a mirrored Python parser. V commands select device role, transmitter and run. Old B/T commands remain FSK. Terminal V profiles stop on reboot. No RF or flashing performed.
+- Python uses lora-phy 0.3.0 for coding with a correction to public sync chirps and excess encoder padding. The receiver uses a separate dechirp and FFT implementation, CRC validation, delay, phase, CFO and sample-rate fits. The target timing reference is the first downchirp after sync.
+- Three tests passed with python -m pytest -q digital/tests/test_m3.py. A native C++ test matched the Python packet bytes. The four synthetic clean cases span −3800 to +4000 Hz and −5 to +5 ppm, at 32 dB SNR. Corrupted payload and noise-only windows were rejected. Self-generated CSS is provisional until an independent modulator or RF capture confirms interoperability.
+- The project-local PlatformIO cache, espressif32 6.10.0 and RadioLib 7.8.1 resolved the build issue for lora32_v21. Other boards still need verification.
