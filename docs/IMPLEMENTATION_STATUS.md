@@ -64,3 +64,7 @@
 ### Next checkpoint
 
 Start by verifying the current tree with python run_digital.py --resume. The highest priority is an independently generated LoRa waveform or short paired board capture. Preserve all failures privately. Before increasing the coverage claim, test the north-facing candidate on both sides of the baseline with independent validation positions and measure bias, lost pairs and false fixes. Update this log and the linked evidence at every change, including failed experiments.
+
+### Clean-checkout recovery test
+
+The [M6 release](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-stations-/commit/df14a07fea8165fb484c696df15c23467352427d) contains 137 versioned files. A fresh export of its tree verified all seven saved receipts. The profile initializer produced a local example, the offline map opened from its generated file in browser testing, and the station CLI loaded. In a separate disposable checkout, an intentionally failing baseline assertion stopped the smoke run at M0 with 1 failed and 12 passed. No M1 receipt was produced. Restoring the unmodified test and running python run_digital.py --preset smoke --until 1 --resume passed M0 and M1. The injected test was never included in the repository.
