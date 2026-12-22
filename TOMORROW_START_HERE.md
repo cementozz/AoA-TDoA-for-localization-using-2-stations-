@@ -20,11 +20,11 @@
 1. Read the PCB revision, radio marking, frequency band and pin map against `firmware/lilygo_tx/include/board_pins.h`. The build is for **LoRa32 V2.1 / T3 V1.6.x with SX1276**. If different or uncertain, stop before upload. Attach the correct band antenna to each board before powering. Treat old firmware as potentially transmitting on boot. Use a supervised RF-safe setup and confirm authorization first.
 2. Connect one LilyGO at a time with a USB **data** cable matching the board. Identify the new USB COM port in Device Manager or 00. Bluetooth COM ports do not count. Mark each board and port. **11** builds only and should finish SUCCESS. If a board needs this firmware, close serial monitors and use the following **only after confirming board, port and permission to replace its firmware**. Replace COM_NUMBER with the actual COM name such as COM9.
 
-   ```powershell
+```powershell
    Set-Location firmware\lilygo_tx
    ..\..\.venv\Scripts\python.exe -m platformio run -c digital.ini -e lora32_v21 -t upload --upload-port COM_NUMBER
    Set-Location ..\..
-   ```
+```
 
 3. Open **12** for each board, 115200 baud. Opening a port may reset it. Send one command per line, Enter after each. Send `o` then `s`. Expect OFF, correct chip, carrier, power and period. If silent check the port, cable and driver. If chip init fails stop and verify the pin map. Use `f<MHz>`, `p<milliseconds>` and `+` / `-` while OFF, then `s`. Settings can persist. Ctrl+] exits the monitor. Closing the monitor alone does **not** reliably stop RF.
 4. **Do not issue V until the receivers are recording and the lab approves the frequency, antenna, power and duty cycle.** Each packet occupies approximately 51.456 ms. Check allowed cadence per transmitter. If allowed airtime cannot sustain fresh references, preserve IQ and report unavailable calibration. Never shorten the period beyond permission.

@@ -1,6 +1,6 @@
 # Two-station LoRa localization
 
-**Windows lab session** · [Start with the numbered launchers](TOMORROW_START_HERE.md). Use 00, 04, 05 and 08 for two local receivers. Check each capture with 09 and replay with 10. Timing stays off until field validation. The 03 map is synthetic. The 22 December Windows regression passed 87 tests.
+**Windows lab session** · [Start with the numbered launchers](TOMORROW_START_HERE.md) · [Hardware readiness report](HARDWARE_READINESS_REPORT.md). Use 00, 04, 05 and 08 for two local receivers. Check each capture with 09 and replay with 10. Timing stays off until field validation. The 03 map is synthetic. The 22 December Windows regression passed 87 tests.
 
 
 [Start here for the first radio session and 12-item audit](docs/FIELD_CHECK.md)

@@ -97,3 +97,7 @@ A fresh main clone matched the requested revision and passed git fsck. See [fiel
 | M6 | The first complete regression passed 86. Added timed capture coverage. Final python run_digital.py passed 87 with no skips. python run_digital.py --resume verified seven receipts. python -m tools.field_rehearsal passed all three cases with exact agreement at 15643 and 65536 samples per chunk. |
 
 Added launchers 00–12 and tools/field.py. Preserve private recordings and snapshots. Verify the USB bridge, physical board, simultaneous tuner rates, over-air packet compatibility and timing on known points next. Separate PCs and Pi stations need their own setup. Driver download for CP210x returned HTTP 403. No physical RF performance claimed.
+
+### Windows handoff verification
+
+Pushed 94e508a and verified matching local, fetched and remote main hashes. The 06/07 launcher routes ingested synthetic samples using normal HTTP and created two replayable sessions. Verified 08 constructs separate commands and requires different serials. Tested 09/10 with synthetic matching target keys and no references. The map withheld the fix. Forced a loopback connection refusal and verified the bounded sender recovered on the same server and key. Actual Windows consoles, LAN and Pi radio service still need physical checks. Added the [readiness report](HARDWARE_READINESS_REPORT.md) and reviewed Windows dependency lock. Local HTML copies and driver caches stay out of version control.

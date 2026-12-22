@@ -2,6 +2,8 @@
 
 **Ready for a controlled experiment. Accuracy and transmitter interoperability remain unverified.** Use the new LoRa v1 path. The old run_df launchers and uppercase B and T transmitter presets use FSK. The old local configuration does not configure the LoRa server.
 
+For Windows use the [numbered launchers](../TOMORROW_START_HERE.md) and [current verification report](../HARDWARE_READINESS_REPORT.md).
+
 ## Before the lab
 
 Use a fresh checkout on each machine. The GitHub backup does not update an existing laptop copy or flash a board. Follow [the setup guide](START.md) for Python 3.12, the SDRplay driver, native receiver library and the board-specific build. From the repository root in the prepared Python environment run
