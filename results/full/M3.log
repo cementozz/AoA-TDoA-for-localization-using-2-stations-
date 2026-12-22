@@ -8,4 +8,4 @@
     from _pytest.python import CallSpec2
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-3 passed, 1 warning in 0.99s
+3 passed, 1 warning in 1.07s

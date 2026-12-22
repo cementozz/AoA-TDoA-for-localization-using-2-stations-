@@ -51,6 +51,9 @@ def main():
     if (a.listen or a.replay) and not a.profile:p.error('Supply a reviewed --profile')
     if a.profile:cfg=json.loads(a.profile.read_text(encoding='utf8'))
     if a.listen:
+        from .prepare import validate_live
+        try:validate_live(cfg)
+        except ValueError as exc:p.error(str(exc))
         from dfsys.central import make_server
         http,key=make_server(Server(cfg),host=a.listen)
         print(f'Private network only. Port {http.server_port}, station key {key}',flush=True)

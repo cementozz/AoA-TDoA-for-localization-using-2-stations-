@@ -1,12 +1,12 @@
 {
   "name": "Map and rehearsal",
-  "signature": "0890c1907c72e7e0f959fe3404348954511842ad3dd93fbc30f04f2a7238ee33",
+  "signature": "5b82c42da0f717d9484369137cf9ac17408d3911013b8d23f4eae66462f3224b",
   "passed": true,
-  "seconds": 11.94,
+  "seconds": 12.25,
   "command": "python -m pytest -q digital/tests/test_m5.py",
   "files": {
-    "results/full/M5.log": "ee6bc957daedadf9bc59875c52f347ed5e4159ccfa9377c7863511b4ba1c08e6",
-    "results/full/m5/benchmark.json": "219ca8507c11baa57f562de4bcdd2b8c05a496fce597d13ef41f43c32d792e2c",
-    "results/full/m5/map.html": "ebfde6b18a266184e19c0e1c6af8f3f6d55b886d1923887f08cdcf7deffdeb3a"
+    "results/full/M5.log": "0cc056351192d0c93bf18519d9cfcaf90ba0b396947f323b42a6909883f70f2d",
+    "results/full/m5/benchmark.json": "743cf8c0b9ed02a396fff6ecf3a06a876c48c16817d4a6182a4351fafba1650a",
+    "results/full/m5/map.html": "60c80faf071a466a33a0449d8efb76cb1099ca5ea40f234e4bd2c8038b709f7a"
   }
 }

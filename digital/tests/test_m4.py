@@ -62,3 +62,45 @@ def test_reflections(out):
     assert all(not r['accepted'] for r in rows if r['case']=='late')
     # Single blocked paths can pass CRC and coherence. Keep this failure visible.
     assert all(abs(r['full_ns'])>250 for r in rows if r['case']=='blocked')
+
+def test_phase_only_with_unstable_delay():
+    from digital.prepare import manifest
+    for enabled in (False,True):
+        cfg=manifest()
+        cfg['timing_enabled']=enabled
+        engine=Engine(cfg)
+        engine.cal=[[.1,-.2,v] for v in [-50,50]*3]
+        if enabled:
+            with pytest.raises(ValueError,match='timing'):
+                engine.finish_calibration()
+            assert engine.bias is None and engine.cfg['calibration'] is not None
+        else:
+            engine.finish_calibration()
+            assert np.allclose(engine.bias[:2],[.1,-.2])
+            assert not engine.cfg['timing_enabled']
+        engine.reset()
+        engine.cal=[[v,-.2,0] for v in [-.5,.5]*3]
+        with pytest.raises(ValueError,match='phase'):
+            engine.finish_calibration()
+        assert engine.bias is None
+
+def test_field_profile_must_declare_calibration_and_timing():
+    from digital.prepare import manifest, validate_live
+    cfg=manifest()
+    validate_live(cfg)
+    for change in [dict(calibration=None),dict(timing_enabled='false')]:
+        with pytest.raises(ValueError):validate_live(dict(cfg,**change))
+    with pytest.raises(ValueError):validate_live(profile())
+
+def test_stale_calibration_cannot_be_committed():
+    from digital.prepare import manifest
+    from digital.stream import Server
+    srv=Server(manifest(),clock=lambda:10)
+    srv.eng.cal=[[.2,.1,4]]*6
+    srv.eng.result={'quality':'calibrating'}
+    srv.last=6
+    with pytest.raises(ValueError,match='fresh'):srv.command('finish')
+    assert srv.eng.bias is None
+    srv.last=10
+    srv.command('finish')
+    assert srv.eng.bias is not None

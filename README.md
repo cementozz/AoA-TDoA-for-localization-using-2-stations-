@@ -1,5 +1,7 @@
 # Two-station LoRa localization
 
+[Start here for the first radio session and 12-item audit](docs/FIELD_CHECK.md)
+
 A stationary transmitter, two receiving stations and one to three surveyed reference transmitters. Each station uses a coherent A/B pair. No third receiving station or RF switch is required.
 
 **Status** · Experimental software. The simulator searches 360°. Reliable full-circle positioning has not been demonstrated. In a synthetic test with two north-facing pairs, only 52.63% of all trials gave a unique accepted fix within 10 m. Hardware interoperability and timing accuracy remain open.

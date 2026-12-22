@@ -1,0 +1,3 @@
+{"beacons": 1, "timing_enabled": true, "packets_per_rx": 24, "matched_targets": 12, "calibration_pairs": 6, "validation_pairs": 3, "final_status": "resolved", "last_position_m": [10.0, 20.0], "replay_agrees": true, "gap_count": 0}
+{"beacons": 2, "timing_enabled": true, "packets_per_rx": 24, "matched_targets": 12, "calibration_pairs": 6, "validation_pairs": 3, "final_status": "resolved", "last_position_m": [10.0, 20.0], "replay_agrees": true, "gap_count": 0}
+{"beacons": 2, "timing_enabled": false, "packets_per_rx": 24, "matched_targets": 12, "calibration_pairs": 6, "validation_pairs": 3, "final_status": "ambiguous", "last_position_m": null, "replay_agrees": true, "gap_count": 0}

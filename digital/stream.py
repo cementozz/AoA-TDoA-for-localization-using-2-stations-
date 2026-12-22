@@ -105,6 +105,8 @@ class Server:
     def command(self,cmd,value=None):
         with self.lock:
             if cmd=='finish':
+                if self.clock()-self.last>3 or self.eng.result.get('quality')!='calibrating':
+                    raise ValueError('Wait for a fresh matched calibration target packet')
                 self.eng.finish_calibration()
                 return 'Corrections committed'
             if cmd=='stop':

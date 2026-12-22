@@ -12,6 +12,14 @@ def manifest():
     d.update(timing_enabled=False,calibration=[6,14])
     return d
 
+def validate_live(cfg):
+    """The synthetic profile may skip target calibration. A live profile must specify it."""
+    if not isinstance(cfg.get('timing_enabled'),bool):
+        raise ValueError("Set timing_enabled to JSON true or false, without quotes")
+    if cfg.get('calibration') is None:
+        raise ValueError("Provide a surveyed calibration target [east, north] in metres")
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--seconds',default=30,type=int)

@@ -58,6 +58,8 @@ function show(d){
  el('truth').disabled=!d.truth;for(let k of ['metrics','regions','refs'])el(k).replaceChildren();
  row('metrics','Profile',(d.frequency/1e6)+' MHz · SF7 / 125 kHz')
  row('metrics','Timing',d.timing?'RX2 − RX1':d.phase?'Phase only':'Unavailable')
+ if(d.count!=null)row('metrics','Calibration pairs',d.count+' / 5 minimum')
+ if(d.timing_reason&& !d.timing)row('metrics','Timing excluded',d.timing_reason)
  if(d.tdoa_ns!=null)row('metrics','Delay',d.tdoa_ns.toFixed(1)+' ± '+d.sigma_ns.toFixed(1)+' ns')
  if(d.area)row('metrics','95% area',d.area+' m²')
  if(d.key)row('metrics','Sequence / RX1 time',d.key.seq+' / '+d.sample_time.toFixed(3)+' s')

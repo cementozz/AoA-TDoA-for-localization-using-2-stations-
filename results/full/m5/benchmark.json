@@ -5,13 +5,13 @@
   "mode": "250 kS/s scheduled windows, two receivers, synthesis included in throughput. No disk, ADC or networking.",
   "observations": 240,
   "virtual_s": 60.0,
-  "wall_s": 5.785146587999861,
-  "observation_rate_hz": 41.48555206843546,
+  "wall_s": 5.947434929999986,
+  "observation_rate_hz": 40.353531030561534,
   "pairs": 60,
   "paired_target_attempts": 60,
   "missing_pairs": 0,
   "peak_pending": 1,
-  "rss_max_MB": 135.192576,
-  "rss_change_MB": 5.775360000000006,
-  "processing_p95_ms": 23.80375599988156
+  "rss_max_MB": 135.442432,
+  "rss_change_MB": 6.119424000000009,
+  "processing_p95_ms": 26.846512600033634
 }

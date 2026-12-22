@@ -124,8 +124,14 @@ class Engine:
         if len(self.cal)<5:raise ValueError('need five calibration pairs')
         z=np.asarray(self.cal[-20:])
         ph=np.angle(np.mean(np.exp(1j*z[:,:2]),axis=0))
-        if np.std(wrap(z[:,:2]-ph),axis=0).max()>.25 or np.std(z[:,2])>35:
-            raise ValueError('unstable calibration')
+        if not np.isfinite(z).all():
+            raise ValueError('non-finite calibration readings')
+        if np.std(wrap(z[:,:2]-ph),axis=0).max()>.25:
+            raise ValueError('unstable phase calibration (spread above 0.25 rad)')
+        # In phase-only mode retain median delay for diagnostics. The solver
+        # excludes timing until a new timing-enabled session is calibrated.
+        if self.cfg.get('timing_enabled',True) and np.std(z[:,2])>35:
+            raise ValueError('unstable timing calibration (spread above 35 ns)')
         self.bias=np.r_[ph,np.median(z[:,2])]
         self.cal.clear()
         self.cfg['calibration']=None
