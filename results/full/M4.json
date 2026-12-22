@@ -1,12 +1,12 @@
 {
   "name": "Calibration and pairing",
-  "signature": "5b82c42da0f717d9484369137cf9ac17408d3911013b8d23f4eae66462f3224b",
+  "signature": "3c34a851289da0954a9628b4649a73a8b131005d9a0d82c3a526d677d26b80a0",
   "passed": true,
-  "seconds": 4.64,
+  "seconds": 9.0,
   "command": "python -m pytest -q digital/tests/test_m4.py",
   "files": {
-    "results/full/M4.log": "9d7147f37e78de4822b701c844d714ed8531368a963613fc1dabe9ba5e25a9b9",
-    "results/full/m4/events.json": "325bfc0c04e825f1b3f29eb13f32e0773c36102218bdb8b79fdb14fec671dc17",
-    "results/full/m4/multipath.csv": "9e776174e6bcc815ee85221adb67494adc7b7cd6cfa574e360cb5e28287a835d"
+    "results\\full\\M4.log": "6b2829776928f2495fc9e5ad3298e2db6abc009c090df51c8a57e12506fa73ef",
+    "results\\full\\m4\\events.json": "cdba76fa8c470e3d877201c38b781672d94afddf373c18d837a3839c603aa5a9",
+    "results\\full\\m4\\multipath.csv": "710a9dd10a96ec74d1505818b6085816467af1dda412e35aadac882c3ea359da"
   }
 }

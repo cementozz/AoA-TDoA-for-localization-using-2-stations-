@@ -98,11 +98,32 @@ def receive(x,run,registry,max_cfo=4500):
     if quality<.42:raise ValueError('sync confidence')
     symbols=np.argmax(abs(np.fft.fft((y[START:].reshape(-1,N)*UP.conj())[:,::2],axis=1)),axis=1).astype('uint16')
     rx=LoRaReceiver(869525000.,7,125e3,FS,preamble_len=8)
-    try:raw,crc=rx.decode(symbols)
+    try:
+        # lora-phy 0.3.0 only logs bad header checksums in decode().
+        if rx._parse_header(symbols[:8]) != (True,16,1,True):
+            raise ValueError('unexpected header')
+        raw,crc=rx.decode(symbols)
     except Exception as e:raise ValueError('header') from e
     if len(raw)!=18 or crc is None or tuple(raw[-2:])!=tuple(crc):raise ValueError('CRC')
     key=Key.parse(raw[:-2].tobytes(),run,registry)
-    ref=template(key)
+    # SF7 puts only the last CRC nibble in the last seven-codeword block.
+    # Preserve its five coded bits. The remaining six codewords are padding
+    # (lora-phy uses ones, other encoders can use zeros). Reconstruct only
+    # those unknown bits from the observed bins after CRC and ID validation.
+    ref=template(key).copy()
+    final_crc=int(raw[-1]) >> 4
+    for i,observed in enumerate(symbols[-5:]):
+        binary=(int(observed)-1)%128
+        gray=binary^(binary>>1)
+        bit=6-((i-1)%7)
+        expected=(final_crc>>i)&1 if i<4 else final_crc.bit_count()%2
+        gray=(gray & ~(1<<bit)) | (expected<<bit)
+        binary=0
+        while gray:
+            binary^=gray
+            gray>>=1
+        j=LENGTH-(5-i)*N
+        ref[j:j+N]=chirp(True,7,125e3,FS,start_freq_offset=(binary+1)%128)
     # Joint least squares for fractional delay, sampling-rate skew,
     # residual carrier phase and frequency around the first downchirp.
     n=np.arange(LENGTH)

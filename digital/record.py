@@ -56,9 +56,9 @@ class Recorder:
     def close(self):
         self.queue.put(None)
         self.worker.join()
-        self.data.update(complete=not self.error and not self.data['dropped'],error=self.error)
+        self.data.update(complete=bool(self.data['blocks']) and not self.error and not self.data['dropped'],error=self.error)
         self._save()
-        if not self.data['complete']:raise IOError(self.error or 'recording queue overflow')
+        if not self.data['complete']:raise IOError(self.error or ('recording queue overflow' if self.data['dropped'] else 'no IQ received'))
     def __enter__(self):return self
     def __exit__(self,t,value,tb):
         if t:self.error=str(value)
@@ -87,7 +87,16 @@ def replay(root,chunk=None):
     root=Path(root)
     meta=json.loads((root/'manifest.json').read_text(encoding='utf8'))
     if not meta['complete'] or meta['dropped'] or not meta['blocks']:raise ValueError('incomplete recording')
+    if meta['format']!='<c8' or meta['order']!=['A','B']:
+        raise ValueError('unknown IQ format or channel order')
+    previous=None
     for i,b in enumerate(meta['blocks']):
+        if b['samples']<=0 or b['raw32']!=b['start']%(1<<32):
+            raise ValueError(f'invalid index at block {i}')
+        if previous and (b['epoch']<previous[0] or
+                         b['epoch']==previous[0] and b['start']!=previous[1]):
+            raise ValueError(f'unmarked discontinuity at block {i}')
+        previous=b['epoch'],b['start']+b['samples']
         name=f'{i:06d}.iq'
         if b['file']!=name:raise ValueError('missing chunk')
         buf=(root/name).read_bytes()

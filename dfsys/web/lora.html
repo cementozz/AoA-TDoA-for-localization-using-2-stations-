@@ -58,6 +58,21 @@ function show(d){
  el('truth').disabled=!d.truth;for(let k of ['metrics','regions','refs'])el(k).replaceChildren();
  row('metrics','Profile',(d.frequency/1e6)+' MHz · SF7 / 125 kHz')
  row('metrics','Timing',d.timing?'RX2 − RX1':d.phase?'Phase only':'Unavailable')
+ if(d.receivers){
+   row('metrics','Matched targets',d.pairs)
+   for(let id of [1,2]){
+     let r=d.receivers[id]
+     row('metrics','RX'+id,r?.running?'Online · '+(r.rate/1e6).toFixed(2)+' MS/s · '+r.gaps+' gaps':'Offline')
+     if(r?.counts)row('metrics','Decoded / rejected',r.counts.v1+' / '+(r.counts.rejected||0))
+     if(r?.overload?.some(Boolean))row('metrics','ADC overload','Reduce gain')
+   }
+   if(d.notice)row('metrics','Notice',d.notice)
+ }
+ if(d.key)row('metrics','Target / run / boot',[d.key.tx,d.key.run,d.key.boot].join(' / '))
+ for(let [i,r] of (d.diagnostics||[]).entries()){
+   row('metrics','RX'+(i+1)+' raw phase / CFO',(r.phase*180/Math.PI).toFixed(1)+' deg / '+r.cfo.toFixed(1)+' Hz')
+   row('metrics','Coherence / SNR',r.coherence.toFixed(3)+' / '+(r.snr_db==null?'unavailable':r.snr_db.toFixed(1)+' dB'))
+ }
  if(d.count!=null)row('metrics','Calibration pairs',d.count+' / 5 minimum')
  if(d.timing_reason&& !d.timing)row('metrics','Timing excluded',d.timing_reason)
  if(d.tdoa_ns!=null)row('metrics','Delay',d.tdoa_ns.toFixed(1)+' ± '+d.sigma_ns.toFixed(1)+' ns')
@@ -66,7 +81,7 @@ function show(d){
  if(d.age!=null)row('metrics','Reference age',d.age.toFixed(2)+' s')
  for(let r of d.regions||[])row('regions',r.xy.join(', ')+' m',(r.mass*100).toFixed(1)+'%  ·  '+r.area+' m²')
  if(!d.regions)row('regions','Waiting for valid measurements','')
- for(let [id,x,y] of d.beacons)row('refs','B'+id+'   ('+x+', '+y+') m',d.reference_ids?.includes(id)?'Used':'—')
+ for(let [id,x,y] of d.beacons)row('refs','B'+id+'   ('+x+', '+y+') m',d.reference_ids?.includes(id)?'Used':d.references?.[id]?.valid?'Last pair valid':d.references?.[id]?'Rejected':'—')
  let {cells,...other}=d;el('raw').textContent=JSON.stringify(other,null,2)
 }
 for(let id of ['truth','rays','band'])el(id).onchange=()=>plot(data)

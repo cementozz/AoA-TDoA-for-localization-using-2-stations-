@@ -26,7 +26,10 @@ def trusted(m):
 class Engine:
     def __init__(self,cfg):
         self.cfg=cfg
-        if len(cfg['beacons'])>3 or not all(0<cfg[f] and math.isfinite(cfg[f]) for f in ('phase_deg','sigma_ns','limit_ns','frequency','spacing')):
+        spacing=np.asarray(cfg['spacing'],dtype=float)
+        if spacing.shape not in ((),(2,)) or not np.isfinite(spacing).all() or np.any(spacing<=0):
+            raise ValueError('Specify one positive spacing or [RX1, RX2] metres')
+        if type(cfg['run']) is not int or len(cfg['beacons'])>3 or not all(0<cfg[f] and math.isfinite(cfg[f]) for f in ('phase_deg','sigma_ns','limit_ns','frequency')):
             raise ValueError('invalid geometry or uncertainty')
         if not 0<cfg['run']<=(2**32-1) or not all(isinstance(i,int) and 0<i<=65535 for i in [cfg['target']]+[v[0] for v in cfg['beacons']]):
             raise ValueError('invalid identities')
@@ -52,6 +55,7 @@ class Engine:
         self.fit=ReferenceFit()
         self.bias=None
         self.cal=[]
+        self.cal_last=None
         self.refs={}
         self.result={'quality':'awaiting references'}
         self.last_time=-np.inf
@@ -103,6 +107,9 @@ class Engine:
         ns=obs-v['offset']
         if self.cfg.get('calibration') is not None:
             ph,d=self.geo.predict(self.cfg['calibration'])
+            if self.cal_last and (t-self.cal_last[0]>3 or self.cal_last[1]!=k.boot):
+                self.cal.clear()
+            self.cal_last=(t,k.boot)
             self.cal.append([*wrap(phase-ph),ns-d/M_NS])
             self.result=dict(meta,quality='calibrating',count=len(self.cal))
             return self.result

@@ -81,3 +81,19 @@ The [M6 release](https://github.com/cementozz/AoA-TDoA-for-localization-using-2-
 - Three new regression checks passed. Ran python run_digital.py without resume after the fixes. All seven gates passed with 81 final tests and one third-party pytest deprecation warning. See [receipts](results/full/RUN.md).
 - Added python -m tools.field_rehearsal and ran three synthetic cases. Each decoded 24 packets per station at 2 MS/s, matched 12 target pairs, committed six calibration pairs and checked three validation pairs. Replay matched the live software path. One and two references with timing recovered the test position. With timing off the two-reference case retained ambiguity. See [case results](results/full/field_rehearsal.jsonl).
 - [12-item audit and first-session checklist](docs/FIELD_CHECK.md). Live LoRa decoding with the actual board, physical sampling and survey errors, multipath and empirical confidence remain unverified. The older FSK presets are not the v1 workflow.
+
+## 22 December 2026 • Windows field preparation from 6147f80
+
+A fresh main clone matched the requested revision and passed git fsck. See [field card](TOMORROW_START_HERE.md), [gate receipts](results/full/RUN.md) and [rehearsal cases](results/full/field_rehearsal.jsonl). This checkpoint contains synthetic data only. No hardware was connected, flashed or used to transmit.
+
+| Gate | Fresh Windows evidence and actions |
+|---|---|
+| M0 | 12 passed. Missing private FSK config selects defaults. V1 field template requires calibration and starts timing off. A first run stopped on pytest temporary-folder permissions. A separate temporary folder and disabled shared pytest cache resolved it. |
+| M1 | 5 passed. Seed 416, 10,800 held-out targets per finalist. Parallel hybrid 52.63% within 10 m, phase 15.27%. Sector goal still missed. Separate measured spacings now validate. |
+| M2 | 4 gate tests passed. Additional regressions reproduced missed reset with continuous indices, altered block indices and stale receiver state. See digital/tests/test_field_windows.py. Added epoch checks, timer, capture-only mode and per-epoch session metadata. Native callback disk test passed 60 million samples per channel, two stations, zero gaps. |
+| M3 | 4 passed using Zig C++ and the published vector. Independent zero-pad waveform initially decoded but failed quality at residual 0.391. Corrected unused final codewords after CRC, retained coded CRC and quality thresholds, enforced header checks. See tools/check_waveform.py. Verified V, s and o with firmware/verify_serial.py. PlatformIO build succeeded. |
+| M4 | 8 passed. New target calibration collection restarts after a long gap or boot change. Invalid replay calibration boundaries fail explicitly. Blocked-path bias still reached 306 ns. |
+| M5 | 3 passed. Exposed online state, gaps, count, phase, quality and CFO. Missing heartbeats reset stale calibration. Checked map screenshots, mirror tie, stale target, timeout and restart. 60/60 scheduled targets matched in 60 virtual seconds. |
+| M6 | The first complete regression passed 86. Added timed capture coverage. Final python run_digital.py passed 87 with no skips. python run_digital.py --resume verified seven receipts. python -m tools.field_rehearsal passed all three cases with exact agreement at 15643 and 65536 samples per chunk. |
+
+Added launchers 00–12 and tools/field.py. Preserve private recordings and snapshots. Verify the USB bridge, physical board, simultaneous tuner rates, over-air packet compatibility and timing on known points next. Separate PCs and Pi stations need their own setup. Driver download for CP210x returned HTTP 403. No physical RF performance claimed.

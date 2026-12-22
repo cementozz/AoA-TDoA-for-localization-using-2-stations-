@@ -56,14 +56,19 @@ def paired_replay(paths,cfg,chunk=65536,cal_through=None):
     d=config_for(cfg,'replay')
     streams=[station_windows(p,sid,d,chunk) for sid,p in enumerate(paths,1)]
     eng=Engine(copy.deepcopy(cfg))
+    committed=False
     for pair in zip_longest(*streams):
         for m in pair:
             if m:
                 r=eng.accept(m)
                 if r:
                     if cal_through is not None and r.get('quality')=='calibrating' and r['key']['seq']==cal_through:
+                        if committed:raise ValueError('ambiguous calibration sequence across epochs')
                         eng.finish_calibration()
+                        committed=True
                     yield r
+    if cal_through is not None and not committed:
+        raise ValueError('Calibration sequence missing or invalid. Review matched target keys.')
 
 class Server:
     page='lora.html'
@@ -76,19 +81,38 @@ class Server:
         self.eng=Engine(copy.deepcopy(cfg))
         self.lock=threading.RLock()
         self.health={}
+        self.heartbeat={}
         self.notice=''
         self.last=-1e12
         self.count=0
     def _event(self,msg):self.notice=msg
+    def _expire(self,now):
+        lost=[sid for sid,t in self.heartbeat.items() if now-t>3]
+        if lost:
+            for sid in lost:
+                self.health.pop(sid,None)
+                del self.heartbeat[sid]
+            self.eng.reset()
+            self.last=-1e12
+            self.notice='Receiver timeout. Repeat target calibration.'
+
     def ingest(self,body,recv_time=None):
         with self.lock:
             now=self.clock() if recv_time is None else recv_time
+            self._expire(now)
             st=body.get('status')
             if st and st.get('config_version')==self.config_version and st['station'] in (1,2):
                 if self.eng.epoch(st['station'],st['session']):
-                    self.health[st['station']]={k:st.get(k) for k in ('counts','gaps','network_drops','running','overload')}
+                    sid=st['station']
+                    self.heartbeat[sid]=now
+                    self.health[sid]={k:st.get(k) for k in ('counts','gaps','network_drops','running','overload',
+                        'rate','last_key','last_rejection','diag','session')}
+                    if st.get('running') is False:
+                        self.eng.reset()
             for m in body.get('meas',[]):
                 if m.get('config_version')!=self.config_version or m.get('iq_skip'):continue
+                if (m.get('station'),m.get('epoch')) in self.eng.retired:continue
+                if any(rx.get('running') is False for rx in self.health.values()):continue
                 r=self.eng.accept(m)
                 if r:
                     self.last=now
@@ -96,6 +120,7 @@ class Server:
     def snapshot(self):
         from .view import frame
         with self.lock:
+            self._expire(self.clock())
             r=self.eng.result
             if self.clock()-self.last>3 and 'key' in r:r=dict(quality='stale target')
             data=frame(self.eng.cfg,r)
@@ -104,10 +129,12 @@ class Server:
             return data
     def command(self,cmd,value=None):
         with self.lock:
+            self._expire(self.clock())
             if cmd=='finish':
                 if self.clock()-self.last>3 or self.eng.result.get('quality')!='calibrating':
                     raise ValueError('Wait for a fresh matched calibration target packet')
                 self.eng.finish_calibration()
+                self.notice=''
                 return 'Corrections committed'
             if cmd=='stop':
                 self.stop_request_t=self.clock()

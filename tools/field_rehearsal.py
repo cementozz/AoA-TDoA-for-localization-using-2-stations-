@@ -88,6 +88,8 @@ def exercise(count, timing):
             require(st.counts['v1']==24 and not st.gaps, 'Station packet loss')
         events = list(paired_replay(paths, cfg, chunk=15643, cal_through=8))
         require(len(events)==12, 'Replay missed targets')
+        require(events==list(paired_replay(paths,cfg,chunk=65536,cal_through=8)),
+                'Changed replay chunk size changed results')
         for event,live in zip(events,received,strict=True):
             for field in ('key','quality','best','tdoa_ns','timing','regions'):
                 require(event.get(field)==live.get(field), f'Replay mismatch in {field}')

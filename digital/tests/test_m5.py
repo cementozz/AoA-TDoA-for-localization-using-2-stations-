@@ -90,8 +90,22 @@ def test_browser(out,tmp_path):
             link.send({'meas':batch})
             page.get_by_text('resolved',exact=True).wait_for()
             assert srv.count==5
-            clock[0]+=4
+            for sid in (1,2):
+                link.send({'status':dict(station=sid,session='first',running=True,rate=2e6,
+                    counts={'v1':10},gaps=0,config_version=srv.config_version)})
+            page.get_by_text('Online',exact=False).first.wait_for()
+            for item in ['Matched targets','raw phase / CFO','Coherence / SNR','2.00 MS/s']:
+                assert item in page.locator('aside').inner_text()
+            # Keep the stations online while target data ages out.
+            clock[0]+=2
+            for sid in (1,2):
+                srv.ingest({'status':dict(station=sid,session='first',running=True,rate=2e6,
+                    counts={'v1':10},gaps=0,config_version=srv.config_version)})
+            clock[0]+=2
             page.get_by_text('stale target',exact=True).wait_for()
+            clock[0]+=2
+            page.get_by_text('Offline',exact=True).first.wait_for()
+            assert 'raw phase / CFO' not in page.locator('aside').inner_text()
             link.send({'status':dict(station=1,session='again',config_version=srv.config_version)})
             page.get_by_text('awaiting references',exact=True).wait_for()
             assert page.locator('#fix').inner_text()=='No unique fix' and not errors

@@ -4,6 +4,14 @@ __pycache__/
 *.pyc
 .pio/
 *.dll
+*.lib
+*.pdb
+*.obj
+*.exp
+*.bin
+*.elf
+*.local/
+**/manifest.json
 *.exe
 *.so
 *.zip

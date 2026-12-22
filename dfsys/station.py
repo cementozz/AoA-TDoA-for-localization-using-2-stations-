@@ -89,6 +89,8 @@ class Station:
         self.cont = None                             # continuous sample index fed to the filters
         self.dev_offset = 0                          # RSPduo sample number - continuous index
         self._last_dropped = 0
+        self._last_reset = source.aligner.stats.get("resets", 0) if hasattr(source, "aligner") else 0
+        self.raw_only = False
         self.label_fixes = 0                         # time-label jumps that were NOT data loss
         self.lock = threading.Lock()
         self._run = False
@@ -116,12 +118,17 @@ class Station:
                 continue
             # split at time-base discontinuities (dropped samples)
             dev_end = ring.dev_sample(newpos - 1)
-            if dev_end is not None and dev_end - dev != n - 1:
-                n = self._contiguous(ring, start_ring, n)
+            length = (ring.contiguous_length(start_ring, n) if hasattr(ring, "contiguous_length")
+                      else self._contiguous(ring, start_ring, n) if dev_end is not None and dev_end-dev != n-1 else n)
+            if length < n:
+                n = length
                 x = x[:, :n]
                 newpos = start_ring + n
             dropped = int(self.src.aligner.stats.get("dropped", 0))
-            really_lost = (start_ring > self.pos) or dropped != self._last_dropped
+            resets = self.src.aligner.stats.get("resets", 0)
+            really_lost = (start_ring > self.pos or dropped != self._last_dropped or
+                           (self.cont is not None and resets != self._last_reset))
+            self._last_reset = resets
             self._last_dropped = dropped
             if self.cont is None:
                 self.cont = dev
@@ -133,10 +140,14 @@ class Station:
                 self.cont = dev
             if self.recorder:
                 self.recorder.put(dev,x,reset=really_lost)
+                self.recorder.data.setdefault("sessions", {})[str(self.recorder.epoch)] = self.session
             self.dev_offset = dev - self.cont
             self.expect_dev = dev + n
             self.pos = newpos
             done += n
+            if self.raw_only:
+                self.cont += n
+                continue
             for out_start, chans in self.chz.push(x, self.cont):
                 for k, y in enumerate(chans):
                     for p_start, pk in self.det[k].push(y, out_start):
@@ -221,6 +232,8 @@ class Station:
                          "api_gaps": src.aligner.stats.get("gaps"), "ab_dropped": src.aligner.stats.get("dropped"),
                          "backlog_s": (src.ring.total - self.pos) / self.fs, "label_fixes": self.label_fixes,
                          "gap_log": list(src.aligner.gap_log)[-6:]},
+                "last_key": self.last_meas.get("v1", {}).get("key"),
+                "last_rejection": self.last_meas.get("rejected"),
                 "counts": dict(self.counts),"config_version": self.cfg.get("config_version"),
                 "floor_db": [None if d.floor is None else 10 * np.log10(d.floor) for d in self.det],
                 "log": src.pop_messages()[-10:], "sent_at": self.clock()}
@@ -299,18 +312,26 @@ class Link:
 def main():
     ap = argparse.ArgumentParser(description="DoA/TDoA receiver station (Raspberry Pi + RSPduo)")
     ap.add_argument("--central", required=True, help="laptop URL, e.g. http://192.168.1.10:8090")
-    ap.add_argument("--key", required=True, help="access key shown in the laptop window")
+    ap.add_argument("--key", help="temporary key (omit to enter interactively)")
     ap.add_argument("--id", type=int, required=True, help="station number (1 or 2)")
     ap.add_argument("--simulate", action="store_true", help="no RSPduo: use the simulated world")
     ap.add_argument("--serial", default="", help="use the RSPduo with this serial number "
                     "(needed when two RSPduos are on the same computer)")
     ap.add_argument("--record",help="private capture root for paired complex64 IQ")
+    ap.add_argument("--seconds", type=int, help="stop cleanly after this many seconds of streaming")
+    ap.add_argument("--raw-only", action="store_true", help="record without live DSP")
+    ap.add_argument("--require-lora", action="store_true", help="refuse legacy server profiles")
     args = ap.parse_args()
+    if args.seconds is not None and not 1 <= args.seconds <= 86400:
+        ap.error("seconds must be 1..86400")
+    if args.raw_only and not args.record:
+        ap.error("--raw-only needs --record")
     try:
         sys.stdout.reconfigure(line_buffering=True)
     except Exception:
         pass
-    link = Link(args.central, args.key, args.id)
+    import getpass
+    link = Link(args.central, args.key or getpass.getpass("Station key: "), args.id)
     while True:                                   # (re)start whenever the laptop's settings change
         while True:
             try:
@@ -319,6 +340,8 @@ def main():
             except Exception as e:
                 print(f"waiting for the laptop at {args.central} ({e})", flush=True)
                 time.sleep(3)
+        if args.require_lora and not cfg.get("lora_v1"):
+            raise SystemExit("Wrong central server. Start LoRa v1 with launcher 05.")
         link.version = link.latest_version = cfg.get("config_version")
         if args.simulate and cfg.get("lora_v1"):
             raise SystemExit("Use python -m digital.view for the LoRa simulation")
@@ -339,7 +362,9 @@ def main():
             link.backlog=deque(maxlen=1)
             worker=Sender(link.send)
             station.sender=worker.send
-        station.restart_check = lambda: link.latest_version != link.version or link.stop_requested
+        station.raw_only = args.raw_only
+        station.restart_check = lambda: (link.latest_version != link.version or link.stop_requested
+                                         or time.monotonic() >= deadline)
         _release_on_close(src)
         try:
             src.start()
@@ -360,13 +385,21 @@ def main():
                   serial=src.info.get("serial"),sample_rate=station.fs,frequency=cfg["center_freq_hz"],
                   gain=cfg["gain_reduction_db"],calibration_id=station.session,geometry_version=link.version,
                   lora_v1=cfg.get("lora_v1"),timebase="device samples before channelizer",decim=1,filter_delay=0))
+                print("Recording", station.recorder.root, flush=True)
+            deadline = time.monotonic() + (args.seconds or float("inf"))
             station.run()
+            if time.monotonic() >= deadline:
+                return
         except KeyboardInterrupt:
             return
         finally:
-            src.stop()
-            if worker: worker.close()
-            if station.recorder: station.recorder.close()
+            try:
+                src.stop()
+            finally:
+                if worker: worker.close()
+                if station.recorder:
+                    station.recorder.close()
+                    print("Recording closed. Check manifest and gaps with 09.")
         if link.stop_requested:
             print(f"station {args.id}: stopped from the laptop - RSPduo released", flush=True)
             return
@@ -387,6 +420,8 @@ def _release_on_close(src):
 
     @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_uint)
     def handler(event):
+        if event == 0:
+            return False  # let KeyboardInterrupt drain the recorder on the main thread
         try:
             if src.running:
                 src.stop()

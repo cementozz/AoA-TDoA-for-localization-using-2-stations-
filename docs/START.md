@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use a clean checkout. The commands below are run from its root. Python 3.12 on Linux x86-64 was the digital test host. Windows, Raspberry Pi, SDRplay drivers, the connected radio, local networking and RF are still to be checked physically.
+Use a clean checkout. The commands below are run from its root. Python 3.12 on Linux x86-64 was the digital test host. See the [Windows field card](../TOMORROW_START_HERE.md) for updated launchers. Physical radios, remote hosts, LAN performance and RF remain unverified.
 
 **Windows laptop** · Install Python 3.12, Git and a C++ compiler available as g++ or clang++ on PATH. From PowerShell run
 
@@ -15,7 +15,7 @@ py -3.12 -m venv .venv
 Start-Process .\rehearsal.local.html
 ```
 
-In subsequent commands use the virtual environment's Python. Set DF_CHROMIUM to an existing browser executable if a managed laptop blocks the browser download. For the original desktop GUI also install requirements.txt. For local Windows SDR reception install the matching SDRplay API, and build native/build.ps1 with Zig as described inside it. The archive's prebuilt DLL is excluded.
+In subsequent commands use the virtual environment's Python. Set DF_CHROMIUM to an existing browser executable if a managed laptop blocks the browser download. For the original desktop GUI also install requirements.txt. For the numbered launchers add python -m pip install platformio pyserial ziglang==0.14.1. For local Windows SDR reception install the matching SDRplay API, and build native/build.ps1 with Zig as described inside it. The archive's prebuilt DLL is excluded.
 
 **Linux laptop or 64-bit Raspberry Pi receiver** · Create an environment with NumPy, SciPy and lora-phy. A Pi acting only as a station does not need Playwright. Install the SDRplay API matching the OS and device on the station. Confirm the hardware sample format and run the native build on that machine.
 

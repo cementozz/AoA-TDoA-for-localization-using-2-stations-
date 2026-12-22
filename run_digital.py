@@ -9,7 +9,7 @@ def signature(preset,seed):
     h=hashlib.sha256(str((preset,seed,sys.version,platform.platform())).encode())
     for package in ('numpy','scipy','lora-phy','matplotlib','pytest','playwright','psutil'):
         h.update(importlib.metadata.version(package).encode())
-    for folder in ('dfsys','doa_app','digital','tests','native','firmware/lilygo_tx'):
+    for folder in ('tools','dfsys','doa_app','digital','tests','native','firmware/lilygo_tx'):
         for p in sorted(Path(folder).rglob('*')):
             if ".pio" not in p.parts and p.suffix in ('.py','.html','.cpp','.c','.sh','.h','.json','.ini') and '.pio' not in p.parts:
                 h.update((str(p)+sha(p)).encode())
@@ -39,6 +39,14 @@ def journal(out,seed):
 
 def main():
     os.chdir(ROOT)
+    if os.name=='nt':
+        # Keep pytest away from temp folders owned by a different Windows account.
+        import tempfile
+        private=Path('results')/'pytest.local'
+        private.mkdir(parents=True,exist_ok=True)
+        os.environ['PYTEST_ADDOPTS']=os.environ.get('PYTEST_ADDOPTS','')+' -p no:cacheprovider'
+        temp=tempfile.TemporaryDirectory(dir=private.resolve())
+        os.environ['TMP']=os.environ['TEMP']=temp.name
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--preset',choices=['smoke','full'],default='full')
     ap.add_argument('--seed',type=int,default=416)

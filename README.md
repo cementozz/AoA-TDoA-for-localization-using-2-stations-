@@ -1,5 +1,8 @@
 # Two-station LoRa localization
 
+**Windows lab session** · [Start with the numbered launchers](TOMORROW_START_HERE.md). Use 00, 04, 05 and 08 for two local receivers. Check each capture with 09 and replay with 10. Timing stays off until field validation. The 03 map is synthetic. The 22 December Windows regression passed 87 tests.
+
+
 [Start here for the first radio session and 12-item audit](docs/FIELD_CHECK.md)
 
 A stationary transmitter, two receiving stations and one to three surveyed reference transmitters. Each station uses a coherent A/B pair. No third receiving station or RF switch is required.
@@ -16,7 +19,7 @@ Download [map.html](results/full/m5/map.html) using GitHub's **Download raw file
 
 ## Verify the software
 
-Use Python 3.12, a C++11 compiler named g++ or clang++ on PATH, and a Chromium browser. Run from the repository root in a fresh virtual environment.
+Use Python 3.12, g++ or clang++ on PATH or the ziglang Python package, and a Chromium browser. Run from the repository root in a fresh virtual environment.
 
 ```sh
 python -m pip install -r requirements-digital.txt

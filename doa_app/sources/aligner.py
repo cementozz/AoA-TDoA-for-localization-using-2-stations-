@@ -52,6 +52,14 @@ class RingBuffer2:
                     return                       # contiguous - no new mark needed
             self.marks.append((self.total, int(dev_sample)))
 
+    def contiguous_length(self, start, n):
+        """Stop at the first discontinuity even when opposite jumps cancel."""
+        with self.lock:
+            for index, _ in self.marks:
+                if index > start:
+                    return min(n, index - start)
+        return n
+
     def dev_sample(self, ring_index: int) -> int | None:
         """Device sample number of the sample at absolute ring index (None if unknown)."""
         with self.lock:
@@ -129,7 +137,7 @@ class PairAligner:
         self.pending = (deque(), deque())  # (start, ndarray) per channel
         self.lock = threading.Lock()
         self.next_expected = [None, None]
-        self.stats = {"paired": 0, "dropped": 0, "gaps": 0, "ab_offset": 0}
+        self.stats = {"resets": 0, "paired": 0, "dropped": 0, "gaps": 0, "ab_offset": 0}
         self._wrap_base = 0            # 32-bit firstSampleNum -> 64-bit device sample number
         self._last_raw = None
         self.gap_log: deque = deque(maxlen=20)   # (channel, expected, got, n) diagnostics
@@ -147,7 +155,8 @@ class PairAligner:
             self.pending[0].clear()
             self.pending[1].clear()
             self.next_expected = [None, None]
-        self.ring.clear()
+            self.ring.clear()
+            self.stats["resets"] += 1
 
     def push(self, ch: int, first_sample: int, data: np.ndarray):
         with self.lock:

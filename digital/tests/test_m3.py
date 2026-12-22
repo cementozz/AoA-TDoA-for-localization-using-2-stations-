@@ -1,4 +1,4 @@
-import json,shutil,subprocess
+import json,shutil,subprocess,sys,importlib.util
 import numpy as np
 import pytest
 from digital.phy import Key,receive,synth,template,COUNT,LENGTH,N,START,FS,SFD
@@ -11,14 +11,15 @@ def test_wire(tmp_path,out):
         with pytest.raises(ValueError): Key.parse(b,42,REG)
     with pytest.raises(ValueError): Key.parse(ref,43,REG)
     compiler=shutil.which('g++') or shutil.which('clang++')
-    assert compiler, 'Install a C++ compiler on PATH'
+    cmd=[compiler] if compiler else [sys.executable,'-m','ziglang','c++']
+    assert compiler or importlib.util.find_spec('ziglang'), 'Install g++, clang++ or ziglang'
     file=tmp_path/'test.cpp'
     file.write_text("""#include "localize.h"
 #include <cstdio>
 int main(){uint8_t x[16];serializeFix(x,2,101,42,0x12345678,125);for(auto b:x) printf("%02x",b);}
 """)
     exe=tmp_path/'test.exe'
-    subprocess.run([compiler,'-std=c++11','-Ifirmware/lilygo_tx/include',str(file),'-o',str(exe)],check=True)
+    subprocess.run([*cmd,'-std=c++11','-Ifirmware/lilygo_tx/include',str(file),'-o',str(exe)],check=True)
     assert subprocess.check_output([str(exe)]).decode()==ref.hex()
     (out/'packet.txt').write_text(ref.hex(' '))
 def test_css(out):
@@ -34,6 +35,11 @@ def test_css(out):
         assert abs(m['timing_error_ns'])<30
         rows.append(m)
     (out/'css.json').write_text(json.dumps(rows,indent=2))
+def test_independent_encoder():
+    from tools.check_waveform import main
+    main()
+
+
 def test_rejection():
     x=synth(TEST)
     x[:,800+START+10*N:800+START+23*N]=0

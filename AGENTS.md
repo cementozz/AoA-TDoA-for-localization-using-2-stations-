@@ -1,4 +1,7 @@
 # Comm lab project
+
+Read TOMORROW_START_HERE.md for the numbered Windows LoRa v1 launchers. Keep the 00–12 workflow distinct from the original FSK tools. Verify firmware with a build only. Use python -m tools.native_capture_check only on an idle host with the native library and 2.5 GB temporary space. Never commit field profiles, recording manifests, vendor binaries or temporary keys.
+
 Use docs/Codex_LoRa_Master_Prompt.md and docs/LoRa_Field_Plan.md for the digital program. Continue in order, test and verify each milestone, fix failures before advancing, and retain independent evidence. Keep PROGRESS.md current with steps, changed files, parameters, failures, fixes, blockers and what remains. Run python run_digital.py --resume. A passing digital test is not field validation.
 
 Back up this project at each checkpoint to the user's designated public repository cementozz/AoA-TDoA-for-localization-using-2-stations- on main. Review changes, check upstream and verify the remote commit. Never force push or publish credentials, receiver serials, surveyed coordinates, individual captures or vendor installers. If upload is unavailable, save the checkpoint locally and report the gap.

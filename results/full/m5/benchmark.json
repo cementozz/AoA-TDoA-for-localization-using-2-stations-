@@ -1,17 +1,17 @@
 {
-  "host": "Linux-6.18.64-x86_64-with-glibc2.41",
-  "architecture": "x86_64",
-  "cpu_count": 9,
+  "host": "Windows-11-10.0.26300-SP0",
+  "architecture": "AMD64",
+  "cpu_count": 12,
   "mode": "250 kS/s scheduled windows, two receivers, synthesis included in throughput. No disk, ADC or networking.",
   "observations": 240,
   "virtual_s": 60.0,
-  "wall_s": 5.947434929999986,
-  "observation_rate_hz": 40.353531030561534,
+  "wall_s": 9.835341600002721,
+  "observation_rate_hz": 24.40179606979117,
   "pairs": 60,
   "paired_target_attempts": 60,
   "missing_pairs": 0,
   "peak_pending": 1,
-  "rss_max_MB": 135.442432,
-  "rss_change_MB": 6.119424000000009,
-  "processing_p95_ms": 26.846512600033634
+  "rss_max_MB": 145.289216,
+  "rss_change_MB": 13.59462400000001,
+  "processing_p95_ms": 46.876095002517104
 }
